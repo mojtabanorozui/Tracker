@@ -16,6 +16,8 @@ export default function Home() {
 
   const totalTasks = tasks.length;
 
+  const pendingTasks = tasks.filter((task) => !task.completed).length;
+
   function toggleTask(id: number) {
     setTasks(
       tasks.map((task) =>
@@ -40,6 +42,14 @@ export default function Home() {
   function deleteTask(id: number) {
     setTasks(tasks.filter((task) => task.id !== id));
   }
+  const dailyProgress =
+    totalTasks === 0 ? 0 : Math.round((completedTasks / totalTasks) * 100);
+  const progressColor =
+    dailyProgress < 40
+      ? "bg-red-500"
+      : dailyProgress < 80
+        ? "bg-yellow-500"
+        : "bg-green-500";
 
   return (
     <div className="min-h-screen bg-zinc-950 text-white">
@@ -79,25 +89,37 @@ export default function Home() {
         </header>
 
         {/* Statistics */}
-        <section className="grid grid-cols-3 gap-6">
+        <section className="grid grid-cols-4 gap-6">
+          {/* Completed Tasks */}
           <div className="rounded-xl border border-zinc-800 bg-zinc-900 p-6">
             <p className="text-sm text-zinc-400">Tasks completed</p>
-
             <h3 className="mt-3 text-3xl font-bold">
               {completedTasks} / {totalTasks}
             </h3>
           </div>
 
+          {/* Pending Tasks */}
+          <div className="rounded-xl border border-zinc-800 bg-zinc-900 p-6">
+            <p className="text-sm text-zinc-400">Pending tasks</p>
+            <h3 className="mt-3 text-3xl font-bold">{pendingTasks}</h3>
+          </div>
+
+          {/* Screen Time */}
           <div className="rounded-xl border border-zinc-800 bg-zinc-900 p-6">
             <p className="text-sm text-zinc-400">Screen time</p>
-
             <h3 className="mt-3 text-3xl font-bold">0h 0m</h3>
           </div>
 
+          {/* Daily Progress */}
           <div className="rounded-xl border border-zinc-800 bg-zinc-900 p-6">
-            <p className="text-sm text-zinc-400">Daily progress</p>
-
-            <h3 className="mt-3 text-3xl font-bold">0%</h3>
+            <p className="text-sm text-zinc-400">DailyProgress</p>
+            <h3 className="mt-3 text-3xl font-bold">{dailyProgress}%</h3>
+            <div className="mt-4 h-2 w-full rounded-full bg-zinc-700">
+              <div
+                className={`h-2  transition-all  duration-500 rounded-full ${progressColor}`}
+                style={{ width: `${dailyProgress}%` }}
+              ></div>
+            </div>
           </div>
         </section>
 
