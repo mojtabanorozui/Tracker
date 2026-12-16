@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import BackendTest from "./components/BackendTest";
 import TaskList from "./components/TaskList";
 
 export default function Home() {
@@ -22,6 +23,13 @@ export default function Home() {
     setTasks(
       tasks.map((task) =>
         task.id === id ? { ...task, completed: !task.completed } : task,
+      ),
+    );
+  }
+  function editTask(id: number, newTitle: string) {
+    setTasks(
+      tasks.map((task) =>
+        task.id === id ? { ...task, title: newTitle } : task,
       ),
     );
   }
@@ -94,7 +102,7 @@ export default function Home() {
           <div className="rounded-xl border border-zinc-800 bg-zinc-900 p-6">
             <p className="text-sm text-zinc-400">Tasks completed</p>
             <h3 className="mt-3 text-3xl font-bold">
-              {completedTasks} / {totalTasks}
+              {completedTasks} / {totalTasks} /<BackendTest />
             </h3>
           </div>
 
@@ -151,6 +159,7 @@ export default function Home() {
               tasks={tasks}
               onDelete={deleteTask}
               onToggle={toggleTask}
+              onEdit={editTask}
             />
           </div>
         </section>
