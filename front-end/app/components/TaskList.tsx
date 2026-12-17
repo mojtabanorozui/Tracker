@@ -20,6 +20,7 @@ export default function TaskList({
   onEdit,
 }: TaskListProps) {
   const [editingId, setEditingId] = useState<number | null>(null);
+  const [draftTitle, setDraftTitle] = useState("");
   return (
     <div className="space-y-4">
       {tasks.map((task) => (
@@ -29,13 +30,36 @@ export default function TaskList({
           className="flex items-center justify-between rounded-lg bg-zinc-800 p-4 cursor-pointer"
         >
           {editingId === task.id ? (
-            <input
-              value={task.title}
-              onChange={(e) => onEdit(task.id, e.target.value)}
-              onClick={(e) => e.stopPropagation()}
-              className="rounded bg-zinc-700 px-2 py-1 text-white"
-              onBlur={() => setEditingId(null)}
-            />
+            <div className="flex items-center gap-2">
+              <input
+                value={draftTitle}
+                onChange={(e) => setDraftTitle(e.target.value)}
+                onClick={(e) => e.stopPropagation()}
+                className="rounded bg-zinc-700 px-2 py-1 text-white"
+              />
+
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (draftTitle.trim() === "") return;
+                  onEdit(task.id, draftTitle);
+                  setEditingId(null);
+                }}
+                className="rounded-md bg-green-600 px-3 py-2 text-sm font-medium text-white hover:bg-green-500 transition-colors"
+              >
+                Save
+              </button>
+
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setEditingId(null);
+                }}
+                className="rounded-md bg-zinc-600 px-3 py-2 text-sm font-medium text-white hover:bg-zinc-500 transition-colors"
+              >
+                Cancel
+              </button>
+            </div>
           ) : (
             <span
               className={
@@ -45,7 +69,6 @@ export default function TaskList({
               {task.title}
             </span>
           )}
-
           <div className="flex items-center gap-3">
             <span className="text-sm text-zinc-400">
               {task.completed ? "Completed" : "Pending"}
@@ -54,6 +77,7 @@ export default function TaskList({
               onClick={(e) => {
                 e.stopPropagation();
                 setEditingId(task.id);
+                setDraftTitle(task.title);
               }}
               className="text-blue-400 hover:text-blue-300"
             >
@@ -67,7 +91,6 @@ export default function TaskList({
               }}
               className="text-red-400 hover:text-red-300"
             >
-              <div className="flex items-center gap-3"></div>
               Delete
             </button>
           </div>
