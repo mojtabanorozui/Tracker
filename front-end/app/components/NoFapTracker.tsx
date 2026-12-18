@@ -59,6 +59,8 @@ export default function NoFapTracker() {
   const [startDate, setStartDate] = useState<Date | null>(null);
   const [now, setNow] = useState<Date | null>(null);
   const [rankUpMessage, setRankUpMessage] = useState("");
+  const [achievementHistory, setAchievementHistory] = useState<string[]>([]);
+  const [historyLoaded, setHistoryLoaded] = useState(false);
 
   useEffect(() => {
     const savedDate = localStorage.getItem("nofapStartDate");
@@ -109,18 +111,33 @@ export default function NoFapTracker() {
         );
   useEffect(() => {
     if (!startDate) return;
+    if (!historyLoaded) return;
 
     const savedRank = localStorage.getItem("nofapRankIndex");
+    const savedHistory = localStorage.getItem("nofapAchievementHistory");
 
+    if (savedHistory) {
+      setAchievementHistory(JSON.parse(savedHistory));
+    }
+
+    setHistoryLoaded(true);
     if (savedRank === null) {
       localStorage.setItem("nofapRankIndex", String(rankIndex));
       return;
     }
 
     const previousRank = Number(savedRank);
-
     if (rankIndex > previousRank) {
       setRankUpMessage(`🏆 NEW RANK UNLOCKED: ${currentRank}!`);
+
+      const updatedHistory = [...achievementHistory, currentRank];
+
+      setAchievementHistory(updatedHistory);
+
+      localStorage.setItem(
+        "nofapAchievementHistory",
+        JSON.stringify(updatedHistory),
+      );
     }
 
     if (rankIndex < previousRank) {
@@ -128,8 +145,7 @@ export default function NoFapTracker() {
     }
 
     localStorage.setItem("nofapRankIndex", String(rankIndex));
-  }, [rankIndex, startDate, currentRank]);
-
+  }, [rankIndex, startDate, currentRank, achievementHistory, historyLoaded]);
   // Timer calculations
   const hours = Math.floor((elapsedTime % 86400) / 3600);
   const minutes = Math.floor((elapsedTime % 3600) / 60);
@@ -252,6 +268,33 @@ export default function NoFapTracker() {
             <p className="mt-1 text-xs text-blue-300">{item.label}</p>
           </div>
         ))}
+      </div>
+      {/* Achievement History */}
+      <div className="mt-6 rounded-xl border border-blue-500/30 bg-slate-900 p-4 text-left">
+        <h3 className="mb-4 text-lg font-bold text-blue-400">
+          🏆 ACHIEVEMENT HISTORY
+        </h3>
+
+        {achievementHistory.length === 0 ? (
+          <p className="text-sm text-slate-400">
+            No achievements unlocked yet.
+          </p>
+        ) : (
+          <div className="space-y-2">
+            {achievementHistory.map((rank, index) => (
+              <div
+                key={`${rank}-${index}`}
+                className="flex items-center justify-between rounded-lg bg-slate-800 p-3"
+              >
+                <span className="font-semibold text-yellow-400">👑 {rank}</span>
+
+                <span className="text-xs text-slate-400">
+                  LEVEL {ranks.indexOf(rank) + 1}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
       {/* Reset button */}
       <button
