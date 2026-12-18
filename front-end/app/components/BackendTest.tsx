@@ -1,20 +1,20 @@
-"use client";
+// "use client";
 
-import { useEffect, useState } from "react";
+// import { useEffect, useState } from "react";
 
-export default function BackendTest() {
-  const [message, setMessage] = useState("Connecting...");
+// export default function BackendTest() {
+//   const [message, setMessage] = useState("Connecting...");
 
-  useEffect(() => {
-    async function connectToBackend() {
-      const response = await fetch("http://localhost:3001");
-      const data = await response.text();
+//   useEffect(() => {
+//     async function connectToBackend() {
+//       const response = await fetch("http://localhost:3001");
+//       const data = await response.text();
 
-      setMessage(data);
-    }
+//       setMessage(data);
+//     }
 
-    connectToBackend();
-  }, []);
+//     connectToBackend();
+//   }, []);
 
-  return <p>Backend says: {message}</p>;
-}
+//   return <p>Backend says: {message}</p>;
+// }
