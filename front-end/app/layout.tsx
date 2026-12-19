@@ -17,21 +17,27 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "DayTrack",
-  description: "Track tasks, goals, screen time, and daily progress.",
+  description: "Your personal productivity and goal tracking system.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="min-h-full bg-zinc-950 text-white">
+    <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
+      <body className="min-h-screen antialiased">
         <GoalsProvider>
           <TasksProvider>
             <div className="min-h-screen">
               <Sidebar />
-              <div className="min-h-screen md:ml-64">{children}</div>
+
+              <main className="min-h-screen md:ml-64">
+                <div className="mx-auto max-w-[1600px] px-5 py-8 md:px-10 md:py-10">
+                  {children}
+                </div>
+              </main>
             </div>
           </TasksProvider>
         </GoalsProvider>

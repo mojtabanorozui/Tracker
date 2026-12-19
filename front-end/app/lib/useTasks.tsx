@@ -27,6 +27,13 @@ interface TasksContextType {
   deleteTask: (id: number) => void;
 }
 
+interface ActivityRecord {
+  completedTasks: number;
+  totalTasks: number;
+}
+
+type ActivityData = Record<string, ActivityRecord>;
+
 const defaultTasks: Task[] = [
   { id: 1, title: "Study NestJS", completed: false },
   { id: 2, title: "Study Next.js", completed: false },
@@ -37,6 +44,7 @@ const TasksContext = createContext<TasksContextType | null>(null);
 
 function todayKey() {
   const today = new Date();
+
   const year = today.getFullYear();
   const month = String(today.getMonth() + 1).padStart(2, "0");
   const day = String(today.getDate()).padStart(2, "0");
@@ -48,7 +56,6 @@ export function TasksProvider({ children }: { children: ReactNode }) {
   const [tasks, setTasks] = useState<Task[]>(defaultTasks);
   const [loaded, setLoaded] = useState(false);
 
-  // Load saved tasks once
   useEffect(() => {
     try {
       const savedTasks = localStorage.getItem("daytrack_tasks");
@@ -63,20 +70,20 @@ export function TasksProvider({ children }: { children: ReactNode }) {
     setLoaded(true);
   }, []);
 
-  // Save tasks and daily activity
   useEffect(() => {
     if (!loaded) return;
 
     try {
       localStorage.setItem("daytrack_tasks", JSON.stringify(tasks));
 
-      const completedTasks = tasks.filter((task) => task.completed).length;
-
       const savedActivity = localStorage.getItem("daytrack_activity");
-      const activity = savedActivity ? JSON.parse(savedActivity) : {};
+
+      const activity: ActivityData = savedActivity
+        ? JSON.parse(savedActivity)
+        : {};
 
       activity[todayKey()] = {
-        completedTasks,
+        completedTasks: tasks.filter((task) => task.completed).length,
         totalTasks: tasks.length,
       };
 
@@ -122,7 +129,6 @@ export function TasksProvider({ children }: { children: ReactNode }) {
   }
 
   const completedTasks = tasks.filter((task) => task.completed).length;
-
   const totalTasks = tasks.length;
   const pendingTasks = totalTasks - completedTasks;
 

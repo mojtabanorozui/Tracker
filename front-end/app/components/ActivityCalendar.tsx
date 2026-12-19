@@ -51,13 +51,12 @@ export default function ActivityCalendar() {
   const [apps, setApps] = useState<AppUsage[]>([]);
   const [now, setNow] = useState(0);
 
-  // Read saved activity
   useEffect(() => {
     function loadData() {
       const today = new Date();
 
-      setCurrentMonth((month) => (month ? month : today));
-      setSelectedDate((date) => (date ? date : getDateKey(today)));
+      setCurrentMonth((month) => month || today);
+      setSelectedDate((date) => date || getDateKey(today));
       setTodayKey(getDateKey(today));
       setNow(Date.now());
 
@@ -95,7 +94,6 @@ export default function ActivityCalendar() {
   const firstDay = new Date(year, month, 1);
   const daysInMonth = new Date(year, month + 1, 0).getDate();
 
-  // Monday = 0, Sunday = 6
   const startingDay = (firstDay.getDay() + 6) % 7;
 
   const calendarDays = [
@@ -165,13 +163,13 @@ export default function ActivityCalendar() {
   }
 
   return (
-    <section className="rounded-2xl border border-zinc-800 bg-zinc-900 p-6 text-white">
-      {/* Header */}
+    <section className="rounded-2xl border border-zinc-800 bg-zinc-900 p-5 text-white md:p-6">
+      {/* HEADER */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold">Activity Calendar</h2>
-          <p className="mt-1 text-sm text-zinc-400">
-            Track your daily progress.
+          <h2 className="text-xl font-bold">Activity calendar</h2>
+          <p className="mt-1 text-sm text-zinc-500">
+            Your daily consistency at a glance.
           </p>
         </div>
 
@@ -180,22 +178,23 @@ export default function ActivityCalendar() {
             setCurrentMonth(new Date());
             setSelectedDate(todayKey);
           }}
-          className="rounded-lg bg-zinc-800 px-4 py-2 text-sm hover:bg-zinc-700"
+          className="rounded-lg border border-violet-500/20 bg-violet-500/10 px-4 py-2 text-sm font-medium text-violet-300 transition hover:bg-violet-500/20"
         >
           Today
         </button>
       </div>
 
-      {/* Month navigation */}
+      {/* MONTH NAVIGATION */}
       <div className="mt-8 flex items-center justify-between">
         <button
           onClick={previousMonth}
-          className="rounded-lg bg-zinc-800 px-4 py-2 hover:bg-zinc-700"
+          aria-label="Previous month"
+          className="flex h-10 w-10 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-950 text-lg text-zinc-400 transition hover:border-violet-500/40 hover:text-white"
         >
           ←
         </button>
 
-        <h3 className="text-lg font-semibold">
+        <h3 className="text-lg font-bold">
           {currentMonth.toLocaleDateString("en-US", {
             month: "long",
             year: "numeric",
@@ -204,18 +203,19 @@ export default function ActivityCalendar() {
 
         <button
           onClick={nextMonth}
-          className="rounded-lg bg-zinc-800 px-4 py-2 hover:bg-zinc-700"
+          aria-label="Next month"
+          className="flex h-10 w-10 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-950 text-lg text-zinc-400 transition hover:border-violet-500/40 hover:text-white"
         >
           →
         </button>
       </div>
 
-      {/* Calendar */}
-      <div className="mt-6 grid grid-cols-7 gap-2">
+      {/* CALENDAR */}
+      <div className="mt-6 grid grid-cols-7 gap-1.5 sm:gap-2">
         {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => (
           <div
             key={day}
-            className="py-2 text-center text-xs font-medium text-zinc-500"
+            className="py-2 text-center text-[10px] font-semibold uppercase tracking-wider text-zinc-500 sm:text-xs"
           >
             {day}
           </div>
@@ -236,90 +236,111 @@ export default function ActivityCalendar() {
             <button
               key={dateKey}
               onClick={() => setSelectedDate(dateKey)}
-              className={`relative flex aspect-square flex-col items-center justify-center rounded-xl text-sm transition-colors ${
+              aria-label={`${dateKey}${dayActivity.active ? ", active day" : ""}`}
+              aria-pressed={isSelected}
+              className={`relative flex aspect-square flex-col items-center justify-center rounded-xl text-xs font-medium transition-all sm:text-sm ${
                 isSelected
-                  ? "bg-blue-600 text-white"
+                  ? "bg-violet-600 text-white shadow-lg shadow-violet-900/30"
                   : dayActivity.active
-                    ? "bg-green-500/20 text-green-300 hover:bg-green-500/30"
-                    : "bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
-              } ${isToday && !isSelected ? "ring-2 ring-blue-500" : ""}`}
+                    ? "border border-emerald-500/20 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20"
+                    : "border border-transparent bg-zinc-950/60 text-zinc-400 hover:border-zinc-700 hover:bg-zinc-800"
+              } ${
+                isToday && !isSelected
+                  ? "ring-2 ring-inset ring-violet-500"
+                  : ""
+              }`}
             >
               <span>{day}</span>
 
               {dayActivity.active && (
-                <span className="mt-1 h-1.5 w-1.5 rounded-full bg-green-400" />
+                <span
+                  className={`mt-1 h-1 w-1 rounded-full sm:h-1.5 sm:w-1.5 ${
+                    isSelected ? "bg-white" : "bg-emerald-400"
+                  }`}
+                />
               )}
             </button>
           );
         })}
       </div>
 
-      {/* Legend */}
-      <div className="mt-5 flex flex-wrap gap-5 text-xs text-zinc-400">
-        <div className="flex items-center gap-2">
-          <span className="h-3 w-3 rounded bg-green-500/50" />
+      {/* LEGEND */}
+      <div className="mt-6 flex flex-wrap gap-x-5 gap-y-3 border-t border-zinc-800 pt-5">
+        <div className="flex items-center gap-2 text-xs text-zinc-500">
+          <span className="h-3 w-3 rounded bg-emerald-500/50" />
           Active day
         </div>
 
-        <div className="flex items-center gap-2">
-          <span className="h-3 w-3 rounded bg-zinc-700" />
-          No recorded activity
+        <div className="flex items-center gap-2 text-xs text-zinc-500">
+          <span className="h-3 w-3 rounded bg-zinc-800" />
+          No activity
         </div>
 
-        <div className="flex items-center gap-2">
-          <span className="h-3 w-3 rounded border-2 border-blue-500" />
+        <div className="flex items-center gap-2 text-xs text-zinc-500">
+          <span className="h-3 w-3 rounded border-2 border-violet-500" />
           Today
         </div>
       </div>
 
-      {/* Selected day details */}
-      <div className="mt-8 rounded-xl bg-zinc-800/70 p-5">
-        <h3 className="text-lg font-semibold">
-          {new Date(`${selectedDate}T00:00:00`).toLocaleDateString("en-US", {
-            weekday: "long",
-            month: "long",
-            day: "numeric",
-            year: "numeric",
-          })}
-        </h3>
+      {/* SELECTED DAY */}
+      <div className="mt-8 overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950/60">
+        <div className="border-b border-zinc-800 px-5 py-4">
+          <p className="text-xs font-semibold uppercase tracking-wider text-violet-400">
+            Selected day
+          </p>
 
-        <div className="mt-4 grid grid-cols-2 gap-4">
-          <div>
-            <p className="text-sm text-zinc-400">Completed tasks</p>
-            <p className="mt-1 text-2xl font-bold text-green-400">
+          <h3 className="mt-2 text-lg font-bold text-white">
+            {new Date(`${selectedDate}T00:00:00`).toLocaleDateString("en-US", {
+              weekday: "long",
+              month: "long",
+              day: "numeric",
+              year: "numeric",
+            })}
+          </h3>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 p-4 sm:gap-4 sm:p-5">
+          <div className="rounded-xl border border-emerald-500/10 bg-emerald-500/[0.05] p-4">
+            <p className="text-xs text-zinc-500">Completed tasks</p>
+            <p className="mt-2 text-2xl font-bold text-emerald-400">
               {selectedActivity?.completedTasks || 0}
             </p>
           </div>
 
-          <div>
-            <p className="text-sm text-zinc-400">Screen time</p>
-            <p className="mt-1 text-2xl font-bold text-blue-400">
+          <div className="rounded-xl border border-violet-500/10 bg-violet-500/[0.05] p-4">
+            <p className="text-xs text-zinc-500">Screen time</p>
+            <p className="mt-2 text-2xl font-bold text-violet-400">
               {formatTime(selectedScreenTime)}
             </p>
           </div>
         </div>
 
         {selectedApps.length > 0 && (
-          <div className="mt-5 border-t border-zinc-700 pt-4">
-            <h4 className="mb-3 text-sm font-semibold text-zinc-300">
+          <div className="mx-5 border-t border-zinc-800 py-5">
+            <h4 className="mb-4 text-sm font-semibold text-zinc-300">
               App activity
             </h4>
 
-            {selectedApps.map((app) => (
-              <div
-                key={app.name}
-                className="flex justify-between gap-3 py-1 text-sm"
-              >
-                <span className="text-zinc-400">{app.name}</span>
-                <span>{formatTime(app.seconds)}</span>
-              </div>
-            ))}
+            <div className="space-y-3">
+              {selectedApps.map((app) => (
+                <div
+                  key={app.name}
+                  className="flex items-center justify-between gap-3 text-sm"
+                >
+                  <span className="text-zinc-400">{app.name}</span>
+                  <span className="font-medium text-zinc-200">
+                    {formatTime(app.seconds)}
+                  </span>
+                </div>
+              ))}
+            </div>
           </div>
         )}
 
         {!hasActivity && (
-          <p className="mt-4 text-sm text-zinc-500">
-            No activity recorded for this day yet.
+          <p className="px-5 pb-5 text-sm text-zinc-500">
+            No activity recorded for this day yet. Every new day is another
+            opportunity.
           </p>
         )}
       </div>

@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useState } from "react";
+
 const ranks = [
   "NOOB",
   "BEGINNER",
@@ -60,19 +61,33 @@ export default function NoFapTracker() {
   const [now, setNow] = useState<Date | null>(null);
   const [rankUpMessage, setRankUpMessage] = useState("");
   const [achievementHistory, setAchievementHistory] = useState<string[]>([]);
+  const [previousRank, setPreviousRank] = useState<number | null>(null);
   const [historyLoaded, setHistoryLoaded] = useState(false);
 
+  // Load saved data
   useEffect(() => {
     const savedDate = localStorage.getItem("nofapStartDate");
-
     const initialDate = savedDate ? new Date(savedDate) : new Date();
 
     if (!savedDate) {
       localStorage.setItem("nofapStartDate", initialDate.toISOString());
     }
 
+    const savedHistory = localStorage.getItem("nofapAchievementHistory");
+    const savedRank = localStorage.getItem("nofapRankIndex");
+
+    if (savedHistory) {
+      try {
+        setAchievementHistory(JSON.parse(savedHistory));
+      } catch {
+        setAchievementHistory([]);
+      }
+    }
+
+    setPreviousRank(savedRank === null ? null : Number(savedRank));
     setStartDate(initialDate);
     setNow(new Date());
+    setHistoryLoaded(true);
 
     const interval = setInterval(() => {
       setNow(new Date());
@@ -105,208 +120,268 @@ export default function NoFapTracker() {
       ? 100
       : Math.min(
           100,
-          Math.round(
-            ((days - currentRankDay) / (nextRankDay - currentRankDay)) * 100,
+          Math.max(
+            0,
+            Math.round(
+              ((days - currentRankDay) / (nextRankDay - currentRankDay)) * 100,
+            ),
           ),
         );
+
+  // Detect rank upgrades
   useEffect(() => {
-    if (!startDate) return;
-    if (!historyLoaded) return;
+    if (!startDate || !historyLoaded) return;
 
-    const savedRank = localStorage.getItem("nofapRankIndex");
-    const savedHistory = localStorage.getItem("nofapAchievementHistory");
-
-    if (savedHistory) {
-      setAchievementHistory(JSON.parse(savedHistory));
-    }
-
-    setHistoryLoaded(true);
-    if (savedRank === null) {
+    if (previousRank === null) {
       localStorage.setItem("nofapRankIndex", String(rankIndex));
+      setPreviousRank(rankIndex);
       return;
     }
 
-    const previousRank = Number(savedRank);
     if (rankIndex > previousRank) {
-      setRankUpMessage(`🏆 NEW RANK UNLOCKED: ${currentRank}!`);
-
-      const updatedHistory = [...achievementHistory, currentRank];
+      const updatedHistory = [
+        ...achievementHistory,
+        ...ranks.slice(previousRank + 1, rankIndex + 1),
+      ];
 
       setAchievementHistory(updatedHistory);
-
       localStorage.setItem(
         "nofapAchievementHistory",
         JSON.stringify(updatedHistory),
       );
-    }
 
-    if (rankIndex < previousRank) {
-      setRankUpMessage("");
+      setRankUpMessage(`NEW RANK UNLOCKED: ${currentRank}!`);
     }
 
     localStorage.setItem("nofapRankIndex", String(rankIndex));
-  }, [rankIndex, startDate, currentRank, achievementHistory, historyLoaded]);
-  // Timer calculations
+    setPreviousRank(rankIndex);
+  }, [
+    rankIndex,
+    startDate,
+    historyLoaded,
+    previousRank,
+    currentRank,
+    achievementHistory,
+  ]);
+
+  // Timer
   const hours = Math.floor((elapsedTime % 86400) / 3600);
   const minutes = Math.floor((elapsedTime % 3600) / 60);
   const seconds = elapsedTime % 60;
 
-  // Reset function
   function resetStreak() {
     const confirmed = window.confirm(
-      "Are you sure? Your streak will reset to zero.",
+      "Are you sure? Your current streak will reset to zero.",
     );
 
     if (!confirmed) return;
 
     const newStartDate = new Date();
-    setRankUpMessage("");
-
-    localStorage.setItem("nofapStartDate", newStartDate.toISOString());
 
     setStartDate(newStartDate);
     setNow(newStartDate);
+    setRankUpMessage("");
+    setPreviousRank(0);
+
+    localStorage.setItem("nofapStartDate", newStartDate.toISOString());
+    localStorage.setItem("nofapRankIndex", "0");
   }
 
   return (
-    <section className="relative overflow-hidden rounded-2xl border border-blue-500/60 bg-gradient-to-b from-slate-900 via-slate-950 to-black p-5 text-center text-white shadow-xl shadow-blue-900/30">
-      <h2 className="mb-6 text-2xl font-bold text-blue-400">NOFAP CHALLENGE</h2>
+    <section className="relative overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-900/70 p-5 text-white shadow-2xl shadow-black/30 sm:p-7">
+      {/* Background decoration */}
+      <div className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-violet-600/10 blur-3xl" />
+      <div className="pointer-events-none absolute -bottom-24 -left-24 h-64 w-64 rounded-full bg-violet-600/10 blur-3xl" />
 
-      {rankUpMessage && (
-        <div className="relative mb-6 overflow-hidden rounded-2xl border-2 border-yellow-400 bg-gradient-to-br from-yellow-500/20 via-slate-900 to-blue-900/30 p-5 shadow-lg shadow-yellow-500/20 animate-bounce">
-          <div className="text-4xl">🏆 👑 🏆</div>
+      <div className="relative">
+        {/* Header */}
+        <div className="mb-7 text-center">
+          <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-violet-500/20 bg-violet-500/10 px-3 py-1.5 text-xs font-semibold tracking-wider text-violet-300">
+            <span className="h-2 w-2 rounded-full bg-violet-400" />
+            PERSONAL CHALLENGE
+          </div>
 
-          <p className="mt-3 text-xs font-bold tracking-[0.3em] text-yellow-300">
-            ACHIEVEMENT UNLOCKED
+          <h2 className="text-2xl font-black tracking-tight sm:text-3xl">
+            THE DISCIPLINE ARC
+          </h2>
+
+          <p className="mt-2 text-sm text-zinc-500">
+            Become stronger through consistency.
+          </p>
+        </div>
+
+        {/* Achievement notification */}
+        {rankUpMessage && (
+          <div className="mb-6 rounded-2xl border border-yellow-500/30 bg-yellow-500/5 p-5 text-center">
+            <div className="text-4xl">🏆 👑 🏆</div>
+
+            <p className="mt-3 text-xs font-bold tracking-[0.25em] text-yellow-500">
+              ACHIEVEMENT UNLOCKED
+            </p>
+
+            <h3 className="mt-2 text-2xl font-black text-yellow-400">
+              {currentRank}
+            </h3>
+
+            <p className="mt-2 text-sm text-zinc-400">
+              LEVEL {currentLevel} / 50
+            </p>
+
+            <button
+              onClick={() => setRankUpMessage("")}
+              className="mt-4 rounded-xl bg-yellow-500 px-5 py-2 text-sm font-bold text-black transition hover:bg-yellow-400"
+            >
+              Awesome!
+            </button>
+          </div>
+        )}
+
+        {/* GigaChad image */}
+        <div className="mx-auto mb-7 flex justify-center">
+          <div className="relative h-48 w-48 overflow-hidden rounded-full border-4 border-violet-500/70 bg-zinc-800 shadow-xl shadow-violet-900/30 sm:h-56 sm:w-56">
+            <Image
+              src="/gigachad.png"
+              alt="GigaChad"
+              fill
+              sizes="224px"
+              priority
+              className="object-cover"
+            />
+          </div>
+        </div>
+
+        {/* Current streak */}
+        <div className="mb-7 text-center">
+          <p className="text-xs font-bold tracking-[0.25em] text-zinc-500">
+            CURRENT STREAK
           </p>
 
-          <h3 className="mt-2 text-2xl font-black text-yellow-400">
+          <div className="mt-2 flex items-baseline justify-center gap-2">
+            <span className="text-6xl font-black tracking-tighter text-violet-400 sm:text-7xl">
+              {days}
+            </span>
+            <span className="text-xl font-semibold text-zinc-400">DAYS</span>
+          </div>
+
+          <p className="mt-2 text-xs text-zinc-500">Every second counts.</p>
+        </div>
+
+        {/* Rank card */}
+        <div className="mb-5 rounded-2xl border border-violet-500/20 bg-violet-500/[0.04] p-5">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-bold tracking-widest text-zinc-500">
+              CURRENT RANK
+            </p>
+            <span className="text-xl">👑</span>
+          </div>
+
+          <h3 className="mt-3 text-center text-2xl font-black tracking-wide text-violet-300 sm:text-3xl">
             {currentRank}
           </h3>
 
-          <p className="mt-2 text-sm text-white">LEVEL {currentLevel} / 50</p>
-
-          <p className="mt-2 text-sm text-yellow-100">
-            Keep going. Youre getting stronger!
+          <p className="mt-2 text-center text-sm font-semibold text-zinc-400">
+            LEVEL {currentLevel} / 50
           </p>
 
-          <button
-            onClick={() => setRankUpMessage("")}
-            className="mt-4 rounded-lg bg-yellow-500 px-4 py-2 text-sm font-bold text-black hover:bg-yellow-400"
-          >
-            Awesome!
-          </button>
-        </div>
-      )}
-
-      {/* GigaChad placeholder */}
-      <div className="relative mx-auto mb-6 h-48 w-48 overflow-hidden rounded-full border-4 border-blue-500 shadow-lg shadow-blue-500/30">
-        <Image
-          src="/gigachad.png"
-          alt="GigaChad"
-          fill
-          sizes="192px"
-          loading="eager"
-          className="object-cover"
-        />
-      </div>
-      {/* Streak */}
-      <div className="mb-6">
-        <h3 className="text-lg font-semibold text-slate-300">
-          YOUR CURRENT STREAK
-        </h3>
-
-        <p className="mt-2 text-5xl font-black tracking-tight text-blue-400 drop-shadow-[0_0_12px_rgba(59,130,246,0.8)]">
-          {days} Days
-        </p>
-      </div>
-      {/* Rank */}
-      <div className="mb-6 rounded-xl border border-yellow-500/30 bg-yellow-500/5 p-4">
-        <p className="text-xs font-bold tracking-[0.3em] text-slate-400">
-          👑 CURRENT RANK 👑
-        </p>
-
-        <h3 className="mt-3 text-3xl font-black tracking-wide text-yellow-400 drop-shadow-[0_0_10px_rgba(250,204,21,0.5)]">
-          {currentRank}
-        </h3>
-
-        <p className="mt-2 font-semibold text-white">
-          Level {currentLevel} / 50
-        </p>
-
-        <p className="mt-3 text-sm text-blue-300">
-          {days >= 365
-            ? "Maximum rank achieved!"
-            : `${nextRankDay - days} days until next rank`}
-        </p>
-
-        <div className="mt-4 h-3 overflow-hidden rounded-full bg-slate-800">
-          <div
-            className="h-full rounded-full bg-gradient-to-r from-blue-600 to-cyan-300 shadow-[0_0_12px_rgba(59,130,246,0.8)] transition-all duration-700"
-            style={{ width: `${progressToNextRank}%` }}
-          />
-        </div>
-
-        <p className="mt-2 text-xs text-slate-400">
-          {progressToNextRank}% to next level
-        </p>
-      </div>
-      {/* Timer */}
-      <div className="grid grid-cols-3 gap-2">
-        {[
-          { value: hours, label: "Hours" },
-          { value: minutes, label: "Minutes" },
-          { value: seconds, label: "Seconds" },
-        ].map((item) => (
-          <div
-            key={item.label}
-            className="rounded-xl border border-blue-500/30 bg-slate-900 p-3 shadow-lg shadow-blue-950/30"
-          >
-            <p className="text-3xl font-black text-white">
-              {String(item.value).padStart(2, "0")}
-            </p>
-            <p className="mt-1 text-xs text-blue-300">{item.label}</p>
+          <div className="mt-6 flex items-center justify-between text-xs">
+            <span className="text-zinc-500">Rank progression</span>
+            <span className="font-bold text-violet-300">
+              {progressToNextRank}%
+            </span>
           </div>
-        ))}
-      </div>
-      {/* Achievement History */}
-      <div className="mt-6 rounded-xl border border-blue-500/30 bg-slate-900 p-4 text-left">
-        <h3 className="mb-4 text-lg font-bold text-blue-400">
-          🏆 ACHIEVEMENT HISTORY
-        </h3>
 
-        {achievementHistory.length === 0 ? (
-          <p className="text-sm text-slate-400">
-            No achievements unlocked yet.
+          <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-zinc-800">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-violet-700 to-violet-400 transition-all duration-700"
+              style={{ width: `${progressToNextRank}%` }}
+            />
+          </div>
+
+          <p className="mt-3 text-center text-xs text-zinc-500">
+            {days >= 365
+              ? "Maximum rank achieved. You're at GOD level."
+              : `${nextRankDay - days} days until your next rank`}
           </p>
-        ) : (
-          <div className="space-y-2">
-            {achievementHistory.map((rank, index) => (
-              <div
-                key={`${rank}-${index}`}
-                className="flex items-center justify-between rounded-lg bg-slate-800 p-3"
-              >
-                <span className="font-semibold text-yellow-400">👑 {rank}</span>
+        </div>
 
-                <span className="text-xs text-slate-400">
-                  LEVEL {ranks.indexOf(rank) + 1}
-                </span>
+        {/* Live timer */}
+        <div className="mb-5">
+          <p className="mb-3 text-center text-xs font-bold tracking-widest text-zinc-500">
+            TIME ELAPSED
+          </p>
+
+          <div className="grid grid-cols-3 gap-3">
+            {[
+              { value: hours, label: "HOURS" },
+              { value: minutes, label: "MINUTES" },
+              { value: seconds, label: "SECONDS" },
+            ].map((item) => (
+              <div
+                key={item.label}
+                className="rounded-2xl border border-zinc-800 bg-zinc-950/70 p-4 text-center"
+              >
+                <p className="text-3xl font-black tabular-nums text-white sm:text-4xl">
+                  {String(item.value).padStart(2, "0")}
+                </p>
+                <p className="mt-2 text-[10px] font-bold tracking-widest text-violet-400">
+                  {item.label}
+                </p>
               </div>
             ))}
           </div>
-        )}
-      </div>
-      {/* Reset button */}
-      <button
-        onClick={resetStreak}
-        className="mt-6 w-full rounded-xl border border-red-500 bg-gradient-to-r from-red-700 to-red-600 px-6 py-4 font-bold text-white shadow-lg shadow-red-950/40 transition hover:scale-[1.02] hover:from-red-600 hover:to-red-500 active:scale-95"
-      >
-        ↻ Reset Streak
-      </button>
+        </div>
 
-      <p className="mt-4 text-xs italic text-slate-500">
-        Discipline is the key to freedom.
-      </p>
+        {/* Achievement history */}
+        <div className="rounded-2xl border border-zinc-800 bg-zinc-950/50 p-5">
+          <div className="mb-4 flex items-center justify-between">
+            <h3 className="font-bold text-white">Achievement History</h3>
+            <span className="rounded-lg bg-violet-500/10 px-2.5 py-1 text-xs font-bold text-violet-400">
+              {achievementHistory.length} UNLOCKED
+            </span>
+          </div>
+
+          {achievementHistory.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-zinc-800 py-7 text-center">
+              <div className="mb-2 text-3xl">🏆</div>
+              <p className="text-sm font-medium text-zinc-400">
+                No achievements yet.
+              </p>
+              <p className="mt-1 text-xs text-zinc-600">
+                Your first rank is waiting.
+              </p>
+            </div>
+          ) : (
+            <div className="max-h-64 space-y-2 overflow-y-auto pr-1">
+              {achievementHistory.map((rank, index) => (
+                <div
+                  key={`${rank}-${index}`}
+                  className="flex items-center justify-between rounded-xl border border-zinc-800 bg-zinc-900 px-4 py-3"
+                >
+                  <span className="text-sm font-semibold text-yellow-400">
+                    👑 {rank}
+                  </span>
+
+                  <span className="text-xs text-zinc-500">
+                    LEVEL {ranks.indexOf(rank) + 1}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Reset */}
+        <button
+          onClick={resetStreak}
+          className="mt-6 w-full rounded-xl border border-red-500/20 bg-red-500/10 px-5 py-4 text-sm font-bold text-red-400 transition hover:border-red-500/40 hover:bg-red-500/20 active:scale-[0.98]"
+        >
+          ↻ Reset Streak
+        </button>
+
+        <p className="mt-5 text-center text-xs italic text-zinc-600">
+          Discipline is the key to freedom.
+        </p>
+      </div>
     </section>
   );
 }

@@ -83,7 +83,7 @@ export default function Reports() {
 
   if (!loaded) {
     return (
-      <div className="rounded-2xl bg-zinc-900 p-6 text-zinc-400">
+      <div className="rounded-2xl border border-zinc-800 bg-zinc-900 p-6 text-zinc-400">
         Loading reports...
       </div>
     );
@@ -159,52 +159,52 @@ export default function Reports() {
     .sort((a, b) => b.seconds - a.seconds);
 
   return (
-    <section className="space-y-6 rounded-2xl bg-zinc-950 p-6 text-white">
-      <div>
-        <h2 className="text-2xl font-bold">Reports & Analytics</h2>
-        <p className="mt-1 text-sm text-zinc-400">
-          Understand how you spend your time.
-        </p>
-      </div>
+    <section className="space-y-6 text-white">
+      {/* DAILY STATISTICS */}
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="relative overflow-hidden rounded-2xl border border-violet-500/20 bg-gradient-to-br from-violet-950/70 to-zinc-900 p-5">
+          <div className="absolute -right-8 -top-8 h-32 w-32 rounded-full bg-violet-500/10 blur-2xl" />
 
-      {/* Daily overview */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <div className="rounded-xl bg-zinc-900 p-5">
-          <p className="text-sm text-zinc-400">Today's Screen Time</p>
-          <p className="mt-2 text-3xl font-bold text-blue-400">
-            {formatTime(todayTotal)}
-          </p>
+          <div className="relative">
+            <p className="text-sm font-medium text-violet-300">
+              TODAY'S SCREEN TIME
+            </p>
+            <p className="mt-4 text-3xl font-bold">{formatTime(todayTotal)}</p>
+            <p className="mt-2 text-xs text-zinc-400">Total recorded usage</p>
+          </div>
         </div>
 
-        <div className="rounded-xl bg-zinc-900 p-5">
-          <p className="text-sm text-zinc-400">Yesterday</p>
-          <p className="mt-2 text-3xl font-bold">
+        <div className="rounded-2xl border border-zinc-800 bg-zinc-900 p-5">
+          <p className="text-sm font-medium text-zinc-400">YESTERDAY</p>
+          <p className="mt-4 text-3xl font-bold text-white">
             {formatTime(yesterdayTotal)}
           </p>
+          <p className="mt-2 text-xs text-zinc-500">Previous day's usage</p>
         </div>
 
-        <div className="rounded-xl bg-zinc-900 p-5">
-          <p className="text-sm text-zinc-400">Daily Comparison</p>
+        <div className="rounded-2xl border border-zinc-800 bg-zinc-900 p-5 sm:col-span-2 xl:col-span-1">
+          <p className="text-sm font-medium text-zinc-400">DAILY COMPARISON</p>
 
           {percentageChange === null ? (
-            <p className="mt-2 text-xl font-bold text-zinc-400">
+            <p className="mt-4 text-xl font-bold text-zinc-400">
               No comparison yet
             </p>
           ) : (
             <>
               <p
-                className={`mt-2 text-3xl font-bold ${
+                className={`mt-4 text-3xl font-bold ${
                   difference > 0
                     ? "text-red-400"
                     : difference < 0
-                      ? "text-green-400"
+                      ? "text-emerald-400"
                       : "text-zinc-300"
                 }`}
               >
                 {difference > 0 ? "+" : ""}
                 {percentageChange}%
               </p>
-              <p className="mt-1 text-xs text-zinc-500">
+
+              <p className="mt-2 text-xs text-zinc-500">
                 {difference > 0
                   ? "More screen time than yesterday"
                   : difference < 0
@@ -216,95 +216,129 @@ export default function Reports() {
         </div>
       </div>
 
-      {/* Weekly overview */}
-      <div className="rounded-xl bg-zinc-900 p-5">
-        <h3 className="text-lg font-semibold">This Week</h3>
+      {/* WEEKLY CHART */}
+      <div className="rounded-2xl border border-zinc-800 bg-zinc-900 p-5 md:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h3 className="text-lg font-bold">Weekly overview</h3>
+            <p className="mt-1 text-sm text-zinc-500">
+              Your screen time over the last seven days.
+            </p>
+          </div>
 
-        <p className="mt-2 text-3xl font-bold text-purple-400">
-          {formatTime(weeklyTotal)}
-        </p>
+          <div className="rounded-xl bg-violet-500/10 px-4 py-2">
+            <p className="text-xs text-violet-300">Weekly total</p>
+            <p className="mt-1 text-xl font-bold text-violet-400">
+              {formatTime(weeklyTotal)}
+            </p>
+          </div>
+        </div>
 
-        <p className="mt-1 text-sm text-zinc-400">
-          Total screen time over the last 7 days
-        </p>
-
-        <div className="mt-8 flex h-48 items-end justify-between gap-3">
+        <div className="mt-8 flex h-48 items-end justify-between gap-2 sm:gap-4">
           {weekData.map((day) => {
             const height =
               day.seconds === 0
-                ? 4
+                ? 3
                 : Math.max((day.seconds / maxDailySeconds) * 100, 5);
+
+            const isToday = day.date === todayKey;
 
             return (
               <div
                 key={day.date}
-                className="flex h-full flex-1 flex-col items-center justify-end gap-2"
+                className="flex h-full flex-1 flex-col items-center justify-end gap-3"
               >
                 <div className="flex h-full w-full items-end">
                   <div
-                    className="w-full rounded-t-md bg-purple-500 transition-all"
+                    className={`w-full rounded-t-lg transition-all duration-500 ${
+                      isToday
+                        ? "bg-violet-400"
+                        : "bg-violet-600/60 hover:bg-violet-500"
+                    }`}
                     style={{ height: `${height}%` }}
                     title={`${day.label}: ${formatTime(day.seconds)}`}
                   />
                 </div>
 
-                <span className="text-xs text-zinc-400">{day.label}</span>
+                <span
+                  className={`text-xs ${
+                    isToday ? "font-bold text-violet-300" : "text-zinc-500"
+                  }`}
+                >
+                  {day.label}
+                </span>
               </div>
             );
           })}
         </div>
 
-        <div className="mt-6 border-t border-zinc-800 pt-4">
-          <p className="text-sm text-zinc-400">
-            Compared with the previous 7 days
-          </p>
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-800 pt-5">
+          <div>
+            <p className="text-sm text-zinc-500">
+              Compared with the previous seven days
+            </p>
 
-          <p
-            className={`mt-2 text-xl font-bold ${
-              weeklyDifference > 0
-                ? "text-red-400"
+            <p
+              className={`mt-2 text-lg font-bold ${
+                weeklyDifference > 0
+                  ? "text-red-400"
+                  : weeklyDifference < 0
+                    ? "text-emerald-400"
+                    : "text-zinc-300"
+              }`}
+            >
+              {weeklyDifference > 0 ? "+" : ""}
+              {formatTime(Math.abs(weeklyDifference))}
+              {weeklyDifference > 0
+                ? " more"
                 : weeklyDifference < 0
-                  ? "text-green-400"
-                  : "text-zinc-300"
-            }`}
-          >
-            {weeklyDifference > 0 ? "+" : ""}
-            {formatTime(Math.abs(weeklyDifference))}
-            {weeklyDifference > 0
-              ? " more"
-              : weeklyDifference < 0
-                ? " less"
-                : " — no difference"}
-          </p>
+                  ? " less"
+                  : " — no difference"}
+            </p>
+          </div>
         </div>
       </div>
 
-      {/* App breakdown */}
-      <div className="rounded-xl bg-zinc-900 p-5">
-        <h3 className="text-lg font-semibold">Today's App Breakdown</h3>
+      {/* APP BREAKDOWN */}
+      <div className="rounded-2xl border border-zinc-800 bg-zinc-900 p-5 md:p-6">
+        <div className="mb-6">
+          <h3 className="text-lg font-bold">Today's app breakdown</h3>
+          <p className="mt-1 text-sm text-zinc-500">
+            See where your time is going.
+          </p>
+        </div>
 
         {appBreakdown.length === 0 ? (
-          <p className="mt-4 text-sm text-zinc-400">
-            No screen time recorded today yet.
-          </p>
+          <div className="rounded-xl border border-dashed border-zinc-700 py-8 text-center">
+            <p className="text-sm text-zinc-400">
+              No screen time recorded today yet.
+            </p>
+          </div>
         ) : (
-          <div className="mt-4 space-y-4">
+          <div className="space-y-5">
             {appBreakdown.map((app) => {
               const percentage =
                 todayTotal > 0 ? (app.seconds / todayTotal) * 100 : 0;
 
               return (
                 <div key={app.name}>
-                  <div className="mb-2 flex justify-between gap-3 text-sm">
-                    <span className="font-medium">{app.name}</span>
-                    <span className="text-zinc-400">
-                      {formatTime(app.seconds)}
+                  <div className="mb-2 flex items-center justify-between gap-3">
+                    <span className="text-sm font-medium text-zinc-200">
+                      {app.name}
                     </span>
+                    <div className="flex items-center gap-3">
+                      <span className="text-sm text-zinc-400">
+                        {formatTime(app.seconds)}
+                      </span>
+                      <span className="w-12 text-right text-xs text-zinc-500">
+                        {Math.round(percentage)}%
+                      </span>
+                    </div>
                   </div>
 
                   <div className="h-2 overflow-hidden rounded-full bg-zinc-800">
                     <div
-                      className="h-full rounded-full bg-blue-500"
+                      className="h-full rounded-full bg-gradient-to-r from-violet-600 to-violet-400 transition-all duration-500"
                       style={{ width: `${percentage}%` }}
                     />
                   </div>
@@ -315,27 +349,34 @@ export default function Reports() {
         )}
       </div>
 
-      {/* History */}
-      <div className="rounded-xl bg-zinc-900 p-5">
-        <h3 className="text-lg font-semibold">Daily History</h3>
+      {/* DAILY HISTORY */}
+      <div className="rounded-2xl border border-zinc-800 bg-zinc-900 p-5 md:p-6">
+        <div className="mb-5">
+          <h3 className="text-lg font-bold">Daily history</h3>
+          <p className="mt-1 text-sm text-zinc-500">
+            Your previously recorded screen time.
+          </p>
+        </div>
 
         {history.length === 0 ? (
-          <p className="mt-4 text-sm text-zinc-400">
-            Your daily history will appear here after the first day is
-            completed.
-          </p>
+          <div className="rounded-xl border border-dashed border-zinc-700 py-8 text-center">
+            <p className="text-sm text-zinc-400">
+              Your daily history will appear here after the first day is
+              completed.
+            </p>
+          </div>
         ) : (
-          <div className="mt-4 space-y-3">
+          <div className="space-y-1">
             {[...history]
               .sort((a, b) => b.date.localeCompare(a.date))
               .map((record) => (
                 <div
                   key={record.date}
-                  className="flex items-center justify-between gap-3 border-b border-zinc-800 pb-3 last:border-0"
+                  className="flex items-center justify-between gap-3 rounded-lg px-3 py-4 transition hover:bg-zinc-800/60"
                 >
                   <span className="text-sm text-zinc-300">{record.date}</span>
 
-                  <span className="font-semibold">
+                  <span className="font-semibold text-white">
                     {formatTime(record.totalSeconds)}
                   </span>
                 </div>
