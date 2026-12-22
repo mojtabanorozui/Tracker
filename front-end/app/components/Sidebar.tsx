@@ -60,8 +60,8 @@ const icons: Record<string, ReactNode> = {
 function NavIcon({ name }: { name: string }) {
   return (
     <svg
-      width="21"
-      height="21"
+      width="20"
+      height="20"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -78,17 +78,18 @@ function NavIcon({ name }: { name: string }) {
 
 function Logo() {
   return (
-    <Link href="/" className="flex items-center gap-3">
-      <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500 to-indigo-600 shadow-lg shadow-violet-500/20">
+    <Link href="/" className="group flex items-center gap-3">
+      <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-violet-400/20 bg-gradient-to-br from-violet-500 to-violet-700 shadow-lg shadow-violet-600/20 transition-all duration-300 group-hover:shadow-violet-500/40">
         <svg
-          width="27"
-          height="27"
+          width="25"
+          height="25"
           viewBox="0 0 24 24"
           fill="none"
           stroke="white"
-          strokeWidth="2.5"
+          strokeWidth="2.2"
           strokeLinecap="round"
           strokeLinejoin="round"
+          aria-hidden="true"
         >
           <path d="m4 14 5-5 4 4 7-8" />
           <path d="M15 5h5v5" />
@@ -96,13 +97,20 @@ function Logo() {
       </div>
 
       <div>
-        <p className="text-2xl font-bold tracking-tight text-white">
+        <p className="text-[23px] font-bold tracking-tight text-white">
           DayTrack<span className="text-violet-400">.</span>
         </p>
-        <p className="text-xs text-zinc-500">Personal workspace</p>
+        <p className="text-[11px] font-medium tracking-wide text-zinc-500">
+          PERSONAL WORKSPACE
+        </p>
       </div>
     </Link>
   );
+}
+
+function isLinkActive(pathname: string, href: string) {
+  if (href === "/") return pathname === "/";
+  return pathname === href || pathname.startsWith(`${href}/`);
 }
 
 export default function Sidebar() {
@@ -111,18 +119,20 @@ export default function Sidebar() {
   return (
     <>
       {/* Desktop Sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-50 hidden w-64 flex-col border-r border-white/5 bg-[#111117] p-5 md:flex">
-        <div className="px-2 pt-3">
+      <aside className="fixed inset-y-0 left-0 z-50 hidden w-64 flex-col border-r border-white/[0.06] bg-[#101019] px-5 py-6 md:flex">
+        {/* Logo */}
+        <div className="px-1">
           <Logo />
         </div>
 
-        <div className="mb-3 mt-12 px-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-zinc-500">
+        {/* Navigation */}
+        <div className="mb-3 mt-12 px-3 text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-600">
           Workspace
         </div>
 
-        <nav className="flex flex-col gap-2">
+        <nav className="flex flex-col gap-1.5">
           {links.map((link) => {
-            const active = pathname === link.href;
+            const active = isLinkActive(pathname, link.href);
 
             return (
               <Link
@@ -131,48 +141,84 @@ export default function Sidebar() {
                 aria-current={active ? "page" : undefined}
                 className={`
                   group relative flex items-center gap-3
-                  rounded-xl px-4 py-3
-                  text-sm font-medium transition-all duration-200
+                  rounded-xl border px-3.5 py-3
+                  text-[13px] font-medium
+                  transition-all duration-200
                   ${
                     active
-                      ? "bg-violet-500/15 text-violet-300"
-                      : "text-zinc-400 hover:bg-white/5 hover:text-white"
+                      ? "border-violet-500/15 bg-violet-500/[0.12] text-violet-300 shadow-[inset_0_0_20px_rgba(139,92,246,0.04)]"
+                      : "border-transparent text-zinc-400 hover:border-white/[0.04] hover:bg-white/[0.04] hover:text-zinc-100"
                   }
                 `}
               >
                 {active && (
-                  <span className="absolute -left-5 top-2 bottom-2 w-1 rounded-r-full bg-violet-500" />
+                  <span className="absolute -left-[21px] top-2 bottom-2 w-[3px] rounded-r-full bg-violet-400 shadow-[0_0_12px_rgba(167,139,250,0.7)]" />
                 )}
 
-                <NavIcon name={link.icon} />
+                <span
+                  className={`transition-colors duration-200 ${
+                    active
+                      ? "text-violet-400"
+                      : "text-zinc-500 group-hover:text-zinc-200"
+                  }`}
+                >
+                  <NavIcon name={link.icon} />
+                </span>
 
                 <span>{link.label}</span>
+
+                {active && (
+                  <span className="ml-auto h-1.5 w-1.5 rounded-full bg-violet-400 shadow-[0_0_8px_rgba(167,139,250,0.8)]" />
+                )}
               </Link>
             );
           })}
         </nav>
 
-        {/* Bottom Branding */}
-        <div className="mt-auto rounded-2xl border border-white/5 bg-gradient-to-br from-violet-500/10 to-transparent p-4">
-          <p className="text-sm font-semibold text-violet-300">
-            Daily reminder
-          </p>
+        {/* Bottom Section */}
+        <div className="mt-auto">
+          <div className="rounded-2xl border border-violet-500/15 bg-gradient-to-br from-violet-500/[0.12] via-violet-500/[0.05] to-transparent p-4">
+            <div className="mb-3 flex h-8 w-8 items-center justify-center rounded-lg bg-violet-500/15 text-violet-300">
+              <svg
+                width="17"
+                height="17"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M12 3v2M12 19v2M3 12h2M19 12h2" />
+                <circle cx="12" cy="12" r="7" />
+                <path d="m9 12 2 2 4-4" />
+              </svg>
+            </div>
 
-          <p className="mt-2 text-xs leading-relaxed text-zinc-400">
-            Small steps. Consistent progress.
-          </p>
+            <p className="text-sm font-semibold text-zinc-100">
+              Stay consistent.
+            </p>
+
+            <p className="mt-1.5 text-xs leading-relaxed text-zinc-400">
+              Small steps every day lead to meaningful progress.
+            </p>
+          </div>
+
+          <div className="mt-5 border-t border-white/[0.06] pt-4 text-center">
+            <p className="text-[10px] font-medium tracking-wider text-zinc-600">
+              DAYTRACK <span className="text-violet-500">•</span> VERSION 1.0
+            </p>
+          </div>
         </div>
-
-        <p className="mt-4 text-center text-xs text-zinc-600">DayTrack v1.0</p>
       </aside>
 
       {/* Mobile Navigation */}
-      <div className="border-b border-white/5 bg-[#111117] p-4 md:hidden">
+      <div className="border-b border-white/[0.06] bg-[#101019] px-4 py-4 md:hidden">
         <Logo />
 
-        <nav className="mt-4 flex gap-2 overflow-x-auto pb-1">
+        <nav className="mt-5 flex gap-2 overflow-x-auto pb-1">
           {links.map((link) => {
-            const active = pathname === link.href;
+            const active = isLinkActive(pathname, link.href);
 
             return (
               <Link
@@ -181,16 +227,18 @@ export default function Sidebar() {
                 aria-current={active ? "page" : undefined}
                 className={`
                   flex shrink-0 items-center gap-2
-                  rounded-xl px-3 py-2 text-sm
-                  transition-colors
+                  rounded-xl border px-3 py-2.5
+                  text-xs font-medium transition-all duration-200
                   ${
                     active
-                      ? "bg-violet-500/20 text-violet-300"
-                      : "bg-zinc-900 text-zinc-400"
+                      ? "border-violet-500/20 bg-violet-500/[0.13] text-violet-300"
+                      : "border-white/[0.04] bg-white/[0.03] text-zinc-400 hover:bg-white/[0.07] hover:text-white"
                   }
                 `}
               >
-                <NavIcon name={link.icon} />
+                <span className={active ? "text-violet-400" : "text-zinc-500"}>
+                  <NavIcon name={link.icon} />
+                </span>
                 {link.label}
               </Link>
             );

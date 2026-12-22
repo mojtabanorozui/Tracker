@@ -4,7 +4,7 @@ import Sidebar from "./components/Sidebar";
 import "./globals.css";
 import { GoalsProvider } from "./lib/useGoals";
 import { TasksProvider } from "./lib/useTasks";
-
+import { XPProvider } from "./lib/useXP";
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
@@ -28,19 +28,20 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
       <body className="min-h-screen antialiased">
-        <GoalsProvider>
-          <TasksProvider>
-            <div className="min-h-screen">
-              <Sidebar />
-
-              <main className="min-h-screen md:ml-64">
-                <div className="mx-auto max-w-[1600px] px-5 py-8 md:px-10 md:py-10">
-                  {children}
-                </div>
-              </main>
-            </div>
-          </TasksProvider>
-        </GoalsProvider>
+        <XPProvider>
+          <GoalsProvider>
+            <TasksProvider>
+              <div className="min-h-screen">
+                <Sidebar />
+                <main className="min-h-screen md:ml-64">
+                  <div className="mx-auto max-w-[1600px] px-5 py-8 md:px-10 md:py-10">
+                    {children}
+                  </div>
+                </main>
+              </div>
+            </TasksProvider>
+          </GoalsProvider>
+        </XPProvider>
       </body>
     </html>
   );

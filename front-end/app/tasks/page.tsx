@@ -30,71 +30,166 @@ export default function TasksPage() {
     setNewTask("");
   }
 
+  const stats = [
+    {
+      label: "Total tasks",
+      value: totalTasks,
+      detail: "Today's workload",
+      icon: "▤",
+      color: "text-zinc-300",
+      bg: "bg-zinc-500/10",
+    },
+    {
+      label: "Completed",
+      value: completedTasks,
+      detail: "Successfully finished",
+      icon: "✓",
+      color: "text-emerald-400",
+      bg: "bg-emerald-500/10",
+    },
+    {
+      label: "Pending",
+      value: pendingTasks,
+      detail: "Still to be done",
+      icon: "◷",
+      color: "text-amber-400",
+      bg: "bg-amber-500/10",
+    },
+    {
+      label: "Progress",
+      value: `${progress}%`,
+      detail: "Daily completion",
+      icon: "↗",
+      color: "text-violet-400",
+      bg: "bg-violet-500/10",
+    },
+  ];
+
   return (
-    <div className="space-y-8">
-      {/* Page header */}
-      <header>
-        <p className="text-sm font-medium text-violet-400">Workspace</p>
-        <h1 className="mt-2 text-4xl font-bold tracking-tight">Tasks</h1>
-        <p className="mt-2 text-zinc-400">
-          Plan your day and keep track of what’s done.
-        </p>
+    <main className="mx-auto max-w-[1500px] space-y-7 pb-12">
+      {/* HEADER */}
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2 text-sm font-medium text-violet-400">
+            <span className="h-1.5 w-1.5 rounded-full bg-violet-400" />
+            Workspace
+          </div>
+
+          <h1 className="mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl">
+            Tasks
+          </h1>
+
+          <p className="mt-2 text-sm text-zinc-500">
+            Plan your day, focus on what matters, and get things done.
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-violet-500/15 bg-violet-500/[0.07] px-4 py-2.5">
+          <p className="text-xs font-medium text-violet-300">
+            Today&apos;s progress
+          </p>
+          <p className="mt-1 text-lg font-bold text-white">
+            {completedTasks}
+            <span className="font-medium text-zinc-500">
+              {" "}
+              / {totalTasks} tasks
+            </span>
+          </p>
+        </div>
       </header>
 
-      {/* Task statistics */}
-      <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className="dt-card">
-          <p className="text-sm text-zinc-400">Total tasks</p>
-          <p className="mt-2 text-3xl font-bold">{totalTasks}</p>
-        </div>
+      {/* STATISTICS */}
+      <section>
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          {stats.map((stat) => (
+            <div
+              key={stat.label}
+              className="rounded-2xl border border-[#292938] bg-[#14141e] p-4 transition hover:border-violet-500/20 sm:p-5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-medium text-zinc-500 sm:text-sm">
+                  {stat.label}
+                </p>
 
-        <div className="dt-card">
-          <p className="text-sm text-zinc-400">Completed</p>
-          <p className="mt-2 text-3xl font-bold text-emerald-400">
-            {completedTasks}
-          </p>
-        </div>
+                <div
+                  className={`flex h-9 w-9 items-center justify-center rounded-xl text-lg ${stat.bg} ${stat.color}`}
+                >
+                  {stat.icon}
+                </div>
+              </div>
 
-        <div className="dt-card">
-          <p className="text-sm text-zinc-400">Pending</p>
-          <p className="mt-2 text-3xl font-bold text-amber-400">
-            {pendingTasks}
-          </p>
-        </div>
+              <p
+                className={`mt-4 text-3xl font-bold tracking-tight ${stat.color}`}
+              >
+                {stat.value}
+              </p>
 
-        <div className="dt-card">
-          <p className="text-sm text-zinc-400">Progress</p>
-          <p className="mt-2 text-3xl font-bold text-violet-400">{progress}%</p>
-        </div>
-      </section>
-
-      {/* Progress bar */}
-      <section className="dt-card">
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <h2 className="font-semibold">Task progress</h2>
-          <span className="text-sm text-violet-300">
-            {completedTasks} / {totalTasks}
-          </span>
-        </div>
-
-        <div
-          className="dt-progress"
-          role="progressbar"
-          aria-label="Task progress"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={progress}
-        >
-          <div className="dt-progress-fill" style={{ width: `${progress}%` }} />
+              <p className="mt-1 text-[11px] text-zinc-600">{stat.detail}</p>
+            </div>
+          ))}
         </div>
       </section>
 
-      {/* Add a task */}
-      <section className="dt-card">
-        <h2 className="text-xl font-semibold">Add a task</h2>
+      {/* PROGRESS */}
+      <section className="relative overflow-hidden rounded-2xl border border-violet-500/15 bg-gradient-to-r from-[#1d1730] to-[#151420] p-5 sm:p-6">
+        <div className="pointer-events-none absolute -right-10 -top-20 h-48 w-48 rounded-full bg-violet-500/10 blur-3xl" />
+
+        <div className="relative">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-semibold text-white">
+                Daily task progress
+              </h2>
+              <p className="mt-1 text-xs text-zinc-500">
+                Every completed task moves you forward.
+              </p>
+            </div>
+
+            <span className="text-xl font-bold text-violet-300">
+              {progress}%
+            </span>
+          </div>
+
+          <div
+            className="mt-5 h-2.5 overflow-hidden rounded-full bg-white/[0.07]"
+            role="progressbar"
+            aria-label="Task progress"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={progress}
+          >
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-400 shadow-[0_0_12px_rgba(139,92,246,0.3)] transition-all duration-500"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+
+          <div className="mt-3 flex justify-between text-xs text-zinc-500">
+            <span>{completedTasks} completed</span>
+            <span>{pendingTasks} remaining</span>
+          </div>
+        </div>
+      </section>
+
+      {/* ADD TASK */}
+      <section className="rounded-2xl border border-[#292938] bg-[#14141e] p-5 sm:p-6">
+        <div className="flex items-start gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-violet-500/15 bg-violet-500/10 text-xl text-violet-400">
+            +
+          </div>
+
+          <div>
+            <h2 className="text-base font-semibold text-white">
+              Create a task
+            </h2>
+            <p className="mt-1 text-xs text-zinc-500">
+              Add something you want to accomplish today.
+            </p>
+          </div>
+        </div>
 
         <form
-          className="mt-4 flex flex-col gap-3 sm:flex-row"
+          className="mt-5 flex flex-col gap-3 sm:flex-row"
           onSubmit={(e) => {
             e.preventDefault();
             handleAddTask();
@@ -105,7 +200,7 @@ export default function TasksPage() {
             aria-label="New task"
             value={newTask}
             onChange={(e) => setNewTask(e.target.value)}
-            placeholder="What do you need to get done?"
+            placeholder="What needs to get done?"
             className="dt-input min-w-0 flex-1"
           />
 
@@ -114,25 +209,37 @@ export default function TasksPage() {
             disabled={!newTask.trim()}
             className="dt-button shrink-0"
           >
-            + Add task
+            <span className="text-lg leading-none">+</span>
+            Add task
           </button>
         </form>
       </section>
 
-      {/* Task list */}
-      <section className="dt-card">
-        <div className="mb-5 flex items-center justify-between gap-3">
-          <h2 className="text-xl font-semibold">Your tasks</h2>
-          <span className="rounded-full bg-white/5 px-3 py-1 text-sm text-zinc-400">
-            {tasks.length} total
+      {/* TASK LIST */}
+      <section className="rounded-2xl border border-[#292938] bg-[#14141e] p-5 sm:p-6">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base font-semibold text-white">Your tasks</h2>
+            <p className="mt-1 text-xs text-zinc-500">
+              Manage your daily workload.
+            </p>
+          </div>
+
+          <span className="rounded-full border border-violet-500/15 bg-violet-500/[0.08] px-3 py-1.5 text-xs font-medium text-violet-300">
+            {tasks.length} {tasks.length === 1 ? "task" : "tasks"}
           </span>
         </div>
 
         {tasks.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-zinc-700 px-4 py-10 text-center">
-            <p className="font-medium text-zinc-300">No tasks yet</p>
+          <div className="rounded-2xl border border-dashed border-zinc-700/70 bg-white/[0.015] px-4 py-12 text-center">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-500/10 text-2xl text-violet-400">
+              ✓
+            </div>
+
+            <p className="mt-4 font-semibold text-zinc-200">No tasks yet</p>
+
             <p className="mt-1 text-sm text-zinc-500">
-              Add your first task above to get started.
+              Add your first task above and start making progress.
             </p>
           </div>
         ) : (
@@ -144,6 +251,6 @@ export default function TasksPage() {
           />
         )}
       </section>
-    </div>
+    </main>
   );
 }

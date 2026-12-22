@@ -21,7 +21,7 @@ export default function ReportsPage() {
 
           <p className="mt-3 max-w-xl text-sm leading-6 text-zinc-400 md:text-base">
             Review your weekly performance, understand your habits, and see how
-            consistently you're showing up.
+            consistently youre showing up.
           </p>
         </header>
 
