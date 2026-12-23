@@ -111,11 +111,9 @@ export default function ActivityCalendar() {
     ...Array.from({ length: daysInMonth }, (_, i) => i + 1),
   ];
 
-  // Selected day tasks
   const selectedTasks = taskHistory[selectedDate] ?? [];
 
   const completedCount = selectedTasks.filter((task) => task.completed).length;
-
   const pendingCount = selectedTasks.length - completedCount;
 
   const completionPercent =
@@ -123,7 +121,6 @@ export default function ActivityCalendar() {
       ? 0
       : Math.round((completedCount / selectedTasks.length) * 100);
 
-  // Task focus time
   function getTaskSeconds(task: {
     totalSeconds?: number;
     startedAt?: number | null;
@@ -143,7 +140,6 @@ export default function ActivityCalendar() {
     0,
   );
 
-  // Focus sessions
   const selectedSessions = [...(focusSessions[selectedDate] ?? [])].sort(
     (a, b) => a.startedAt - b.startedAt,
   );
@@ -153,7 +149,6 @@ export default function ActivityCalendar() {
     0,
   );
 
-  // Screen time
   const selectedHistory = history.find(
     (record) => record.date === selectedDate,
   );
@@ -218,27 +213,36 @@ export default function ActivityCalendar() {
     const hasSessions = (focusSessions[dateKey] ?? []).length > 0;
 
     return {
-      taskCount,
-      screenTime,
       active: taskCount > 0 || screenTime > 0 || focusTime > 0 || hasSessions,
     };
   }
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-[#292938] bg-[#14141e] text-white">
+    <section className="overflow-hidden rounded-2xl border border-[#292938] bg-[#14141e] text-white shadow-sm">
       {/* HEADER */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.06] p-5 sm:p-6">
         <div>
           <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-violet-400" />
-            <h2 className="text-base font-semibold text-white">
-              Activity calendar
-            </h2>
-          </div>
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-500/10 text-violet-400">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                className="h-5 w-5"
+              >
+                <rect x="3" y="5" width="18" height="16" rx="2" />
+                <path d="M16 3v4M8 3v4M3 10h18" />
+              </svg>
+            </div>
 
-          <p className="mt-1 text-xs text-zinc-500">
-            Your daily consistency at a glance.
-          </p>
+            <div>
+              <h2 className="text-base font-semibold">Activity calendar</h2>
+              <p className="mt-0.5 text-xs text-zinc-500">
+                Your daily consistency at a glance.
+              </p>
+            </div>
+          </div>
         </div>
 
         <button
@@ -247,7 +251,7 @@ export default function ActivityCalendar() {
             setCurrentMonth(new Date());
             setSelectedDate(todayKey);
           }}
-          className="rounded-xl border border-violet-500/20 bg-violet-500/10 px-4 py-2 text-xs font-semibold text-violet-300 transition hover:bg-violet-500/20"
+          className="rounded-xl border border-violet-500/20 bg-violet-500/10 px-4 py-2 text-xs font-semibold text-violet-300 transition hover:border-violet-400/40 hover:bg-violet-500/20"
         >
           Go to today
         </button>
@@ -260,23 +264,28 @@ export default function ActivityCalendar() {
             type="button"
             onClick={previousMonth}
             aria-label="Previous month"
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#292938] bg-[#191923] text-lg text-zinc-400 transition hover:border-violet-500/30 hover:text-white"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#292938] bg-[#191923] text-lg text-zinc-400 transition hover:border-violet-500/40 hover:bg-violet-500/10 hover:text-white"
           >
             ←
           </button>
 
-          <h3 className="text-base font-bold text-white sm:text-lg">
-            {currentMonth.toLocaleDateString("en-US", {
-              month: "long",
-              year: "numeric",
-            })}
-          </h3>
+          <div className="text-center">
+            <h3 className="text-base font-bold text-white sm:text-lg">
+              {currentMonth.toLocaleDateString("en-US", {
+                month: "long",
+                year: "numeric",
+              })}
+            </h3>
+            <p className="mt-0.5 text-[10px] text-zinc-600">
+              Select a day to view your activity
+            </p>
+          </div>
 
           <button
             type="button"
             onClick={nextMonth}
             aria-label="Next month"
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#292938] bg-[#191923] text-lg text-zinc-400 transition hover:border-violet-500/30 hover:text-white"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#292938] bg-[#191923] text-lg text-zinc-400 transition hover:border-violet-500/40 hover:bg-violet-500/10 hover:text-white"
           >
             →
           </button>
@@ -358,7 +367,7 @@ export default function ActivityCalendar() {
         {/* SELECTED DAY */}
         <div className="mt-7 overflow-hidden rounded-2xl border border-[#292938] bg-[#191923]">
           <div className="border-b border-white/[0.06] p-4 sm:p-5">
-            <p className="text-[10px] font-semibold uppercase tracking-widest text-violet-400">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-violet-400">
               Selected day
             </p>
 
@@ -379,21 +388,21 @@ export default function ActivityCalendar() {
           <div className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 sm:p-5">
             <div className="rounded-xl border border-emerald-500/10 bg-emerald-500/[0.04] p-3 sm:p-4">
               <p className="text-[11px] text-zinc-500">Completed tasks</p>
-              <p className="mt-2 text-2xl font-bold text-emerald-400">
+              <p className="mt-2 text-2xl font-bold tabular-nums text-emerald-400">
                 {completedCount}
               </p>
             </div>
 
             <div className="rounded-xl border border-violet-500/10 bg-violet-500/[0.04] p-3 sm:p-4">
               <p className="text-[11px] text-zinc-500">Screen time</p>
-              <p className="mt-2 text-2xl font-bold text-violet-400">
+              <p className="mt-2 text-2xl font-bold tabular-nums text-violet-400">
                 {formatTime(selectedScreenTime)}
               </p>
             </div>
 
             <div className="rounded-xl border border-sky-500/10 bg-sky-500/[0.04] p-3 sm:col-span-2 sm:p-4 lg:col-span-1">
               <p className="text-[11px] text-zinc-500">Focus time</p>
-              <p className="mt-2 text-xl font-bold text-sky-400">
+              <p className="mt-2 text-xl font-bold tabular-nums text-sky-400">
                 {formatTaskTime(totalFocusTime)}
               </p>
               <p className="mt-1 text-[10px] text-zinc-600">
@@ -405,11 +414,16 @@ export default function ActivityCalendar() {
           {/* DAILY TASKS */}
           <div className="mx-4 border-t border-white/[0.06] py-5 sm:mx-5">
             <div className="mb-4 flex items-center justify-between">
-              <h4 className="text-sm font-semibold text-zinc-200">
-                Daily tasks
-              </h4>
+              <div>
+                <h4 className="text-sm font-semibold text-zinc-200">
+                  Daily tasks
+                </h4>
+                <p className="mt-1 text-[10px] text-zinc-600">
+                  Your progress for this day
+                </p>
+              </div>
 
-              <span className="text-sm font-bold text-violet-400">
+              <span className="text-sm font-bold tabular-nums text-violet-400">
                 {completionPercent}%
               </span>
             </div>
@@ -423,7 +437,7 @@ export default function ActivityCalendar() {
               aria-valuenow={completionPercent}
             >
               <div
-                className="h-full rounded-full bg-gradient-to-r from-emerald-600 to-emerald-400 transition-all"
+                className="h-full rounded-full bg-gradient-to-r from-violet-600 to-violet-400 transition-all duration-500"
                 style={{ width: `${completionPercent}%` }}
               />
             </div>
@@ -447,33 +461,57 @@ export default function ActivityCalendar() {
                 {selectedTasks.map((task) => (
                   <div
                     key={task.id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[0.04] bg-[#14141e] p-3"
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[0.04] bg-[#14141e] p-3 transition hover:border-white/[0.08]"
                   >
-                    <div className="min-w-0">
-                      <p
-                        className={`break-words text-sm ${
+                    <div className="flex min-w-0 items-start gap-3">
+                      <div
+                        className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
                           task.completed
-                            ? "text-zinc-500 line-through"
-                            : "text-zinc-200"
+                            ? "bg-emerald-500/10 text-emerald-400"
+                            : "bg-amber-500/10 text-amber-400"
                         }`}
                       >
-                        {task.title}
-                      </p>
+                        {task.completed ? (
+                          <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.5"
+                            className="h-3 w-3"
+                          >
+                            <path d="m5 12 4 4L19 6" />
+                          </svg>
+                        ) : (
+                          <span className="h-1.5 w-1.5 rounded-full bg-current" />
+                        )}
+                      </div>
 
-                      <div className="mt-1.5 flex flex-wrap items-center gap-3">
-                        <span
-                          className={`text-[10px] ${
+                      <div className="min-w-0">
+                        <p
+                          className={`break-words text-sm ${
                             task.completed
-                              ? "text-emerald-400"
-                              : "text-amber-400"
+                              ? "text-zinc-500 line-through"
+                              : "text-zinc-200"
                           }`}
                         >
-                          {task.completed ? "Completed" : "Pending"}
-                        </span>
+                          {task.title}
+                        </p>
 
-                        <span className="text-[10px] text-sky-400">
-                          ⏱ {formatTaskTime(getTaskSeconds(task))}
-                        </span>
+                        <div className="mt-1.5 flex flex-wrap items-center gap-3">
+                          <span
+                            className={`text-[10px] ${
+                              task.completed
+                                ? "text-emerald-400"
+                                : "text-amber-400"
+                            }`}
+                          >
+                            {task.completed ? "Completed" : "Pending"}
+                          </span>
+
+                          <span className="text-[10px] text-sky-400">
+                            ⏱ {formatTaskTime(getTaskSeconds(task))}
+                          </span>
+                        </div>
                       </div>
                     </div>
 
@@ -481,7 +519,7 @@ export default function ActivityCalendar() {
                       <button
                         type="button"
                         onClick={() => carryTask(selectedDate, task.id)}
-                        className="rounded-lg border border-violet-500/15 bg-violet-500/10 px-3 py-2 text-[11px] font-medium text-violet-300 transition hover:bg-violet-500/20"
+                        className="rounded-lg border border-violet-500/15 bg-violet-500/10 px-3 py-2 text-[11px] font-medium text-violet-300 transition hover:border-violet-500/30 hover:bg-violet-500/20"
                       >
                         Copy to today
                       </button>
@@ -495,11 +533,16 @@ export default function ActivityCalendar() {
           {/* FOCUS SESSION HISTORY */}
           <div className="mx-4 border-t border-white/[0.06] py-5 sm:mx-5">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-              <h4 className="text-sm font-semibold text-zinc-200">
-                Focus sessions
-              </h4>
+              <div>
+                <h4 className="text-sm font-semibold text-zinc-200">
+                  Focus sessions
+                </h4>
+                <p className="mt-1 text-[10px] text-zinc-600">
+                  Your recorded focus periods
+                </p>
+              </div>
 
-              <span className="rounded-lg bg-sky-500/10 px-2.5 py-1.5 text-[10px] font-semibold text-sky-400">
+              <span className="rounded-lg border border-sky-500/10 bg-sky-500/10 px-2.5 py-1.5 text-[10px] font-semibold text-sky-400">
                 Total: {formatTaskTime(sessionFocusTime)}
               </span>
             </div>
@@ -513,7 +556,7 @@ export default function ActivityCalendar() {
                 {selectedSessions.map((session) => (
                   <div
                     key={session.id}
-                    className="rounded-xl border border-white/[0.04] bg-[#14141e] p-4"
+                    className="rounded-xl border border-white/[0.04] bg-[#14141e] p-4 transition hover:border-sky-500/15"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className="min-w-0">
@@ -527,7 +570,7 @@ export default function ActivityCalendar() {
                         </p>
                       </div>
 
-                      <span className="shrink-0 rounded-lg bg-sky-500/10 px-3 py-2 text-xs font-semibold text-sky-400">
+                      <span className="shrink-0 rounded-lg bg-sky-500/10 px-3 py-2 text-xs font-semibold tabular-nums text-sky-400">
                         {formatTaskTime(session.durationSeconds)}
                       </span>
                     </div>
@@ -540,9 +583,14 @@ export default function ActivityCalendar() {
           {/* APP ACTIVITY */}
           {selectedApps.length > 0 && (
             <div className="mx-4 border-t border-white/[0.06] py-5 sm:mx-5">
-              <h4 className="mb-4 text-sm font-semibold text-zinc-200">
-                App activity
-              </h4>
+              <div className="mb-4">
+                <h4 className="text-sm font-semibold text-zinc-200">
+                  App activity
+                </h4>
+                <p className="mt-1 text-[10px] text-zinc-600">
+                  Time spent in each application
+                </p>
+              </div>
 
               <div className="space-y-3">
                 {selectedApps.map((app) => (
@@ -551,7 +599,7 @@ export default function ActivityCalendar() {
                     className="flex items-center justify-between gap-3 text-sm"
                   >
                     <span className="text-zinc-400">{app.name}</span>
-                    <span className="font-medium text-zinc-200">
+                    <span className="font-medium tabular-nums text-zinc-200">
                       {formatTime(app.seconds)}
                     </span>
                   </div>

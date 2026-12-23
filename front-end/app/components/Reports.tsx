@@ -101,6 +101,9 @@ export default function Reports() {
   const [activity, setActivity] = useState<ActivityData>({});
   const [now, setNow] = useState(0);
   const [loaded, setLoaded] = useState(false);
+  const [activeTab, setActiveTab] = useState<
+    "overview" | "focus" | "screen" | "sessions"
+  >("overview");
 
   useEffect(() => {
     function loadData() {
@@ -376,622 +379,549 @@ export default function Reports() {
 
   return (
     <section className="space-y-5 text-white">
-      {/* DAILY FOCUS GOAL */}
+      {/* REPORT NAVIGATION */}
+      <div className="rounded-2xl border border-[#292938] bg-[#14141e] p-2">
+        <div className="grid grid-cols-2 gap-1 sm:grid-cols-4">
+          {(
+            [
+              ["overview", "Overview"],
+              ["focus", "Focus"],
+              ["screen", "Screen time"],
+              ["sessions", "Sessions"],
+            ] as const
+          ).map(([tab, label]) => (
+            <button
+              key={tab}
+              type="button"
+              onClick={() => setActiveTab(tab)}
+              className={`rounded-xl px-3 py-3 text-sm font-medium transition ${
+                activeTab === tab
+                  ? "bg-violet-500/15 text-violet-300 shadow-sm shadow-violet-950/30"
+                  : "text-[#88889a] hover:bg-white/[0.04] hover:text-white"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
 
-      <DailyFocusGoal />
-
-      {/* FOCUS ANALYTICS */}
-
-      <div className={cardClass}>
-        <div className="mb-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-500/10 text-xl">
-              ⏱️
+      {activeTab === "overview" && (
+        <div className="space-y-5">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="rounded-2xl border border-violet-500/20 bg-gradient-to-br from-violet-500/[0.13] to-[#14141e] p-5">
+              <p className="text-xs font-medium text-violet-300">Focus today</p>
+              <p className="mt-3 text-3xl font-bold">
+                {formatTime(todayFocusTime)}
+              </p>
+              <p className="mt-2 text-xs text-[#88889a]">Time spent on tasks</p>
             </div>
-            <div>
-              <h2 className="text-lg font-bold">Focus analytics</h2>
-              <p className="text-xs text-[#88889a]">
-                Understand how you spend your working time.
+            <div className="rounded-2xl border border-[#292938] bg-[#14141e] p-5">
+              <p className="text-xs font-medium text-[#88889a]">
+                Tasks completed
+              </p>
+              <p className="mt-3 text-3xl font-bold">{weeklyCompleted}</p>
+              <p className="mt-2 text-xs text-[#88889a]">In the last 7 days</p>
+            </div>
+            <div className="rounded-2xl border border-[#292938] bg-[#14141e] p-5">
+              <p className="text-xs font-medium text-[#88889a]">
+                Completion rate
+              </p>
+              <p className="mt-3 text-3xl font-bold text-emerald-400">
+                {completionRate}%
+              </p>
+              <p className="mt-2 text-xs text-[#88889a]">
+                {weeklyCompleted} of {weeklyTasks} tasks
               </p>
             </div>
-          </div>
-        </div>
-
-        {/* FOCUS OVERVIEW */}
-
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <div className="rounded-xl border border-violet-500/20 bg-violet-500/[0.06] p-4">
-            <p className="text-xs font-medium text-violet-300">Today's focus</p>
-            <p className="mt-3 text-2xl font-bold text-violet-300">
-              {formatTime(todayFocusTime)}
-            </p>
-            <p className="mt-2 text-xs text-[#88889a]">Tracked task time</p>
-          </div>
-
-          <div className="rounded-xl border border-[#343044] bg-[#191923] p-4">
-            <p className="text-xs font-medium text-[#aaa0d6]">Weekly focus</p>
-            <p className="mt-3 text-2xl font-bold text-[#c4b5fd]">
-              {formatTime(weeklyFocusTime)}
-            </p>
-            <p className="mt-2 text-xs text-[#88889a]">Last seven days</p>
-          </div>
-
-          <div className="rounded-xl border border-[#343044] bg-[#191923] p-4">
-            <p className="text-xs font-medium text-[#aaa0d6]">Daily average</p>
-            <p className="mt-3 text-2xl font-bold text-[#c4b5fd]">
-              {formatTime(averageDailyFocus)}
-            </p>
-            <p className="mt-2 text-xs text-[#88889a]">Average per day</p>
-          </div>
-
-          <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/[0.05] p-4">
-            <p className="text-xs font-medium text-emerald-300">
-              Focus completion
-            </p>
-            <p className="mt-3 text-2xl font-bold text-emerald-400">
-              {focusCompletionRate}%
-            </p>
-            <p className="mt-2 text-xs text-[#88889a]">
-              {weeklyFocusCompleted} of {weeklyFocusTasks} tasks
-            </p>
-          </div>
-        </div>
-
-        {/* WEEKLY FOCUS CHART */}
-
-        <div className="mt-8">
-          <h3 className="text-sm font-semibold">Daily focus time</h3>
-          <p className={mutedText}>
-            Your tracked task time over the last seven days.
-          </p>
-
-          <div className="mt-6 flex h-48 items-end gap-2 sm:gap-4">
-            {focusWeekData.map((day) => {
-              const height =
-                day.seconds === 0
-                  ? 2
-                  : Math.max((day.seconds / maxFocusTime) * 100, 3);
-
-              return (
-                <div
-                  key={day.date}
-                  className="flex h-full flex-1 flex-col items-center gap-2"
-                >
-                  <span className="text-[10px] text-violet-300 sm:text-xs">
-                    {formatTime(day.seconds)}
-                  </span>
-
-                  <div className="flex min-h-0 w-full flex-1 items-end">
-                    <div
-                      className={`w-full rounded-t-lg transition-all ${
-                        day.date === todayKey
-                          ? "bg-violet-400"
-                          : "bg-violet-700/60"
-                      }`}
-                      style={{ height: `${height}%` }}
-                      title={`${day.label}: ${formatTime(day.seconds)}`}
-                    />
-                  </div>
-
-                  <span className="text-xs text-[#88889a]">{day.label}</span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* TASK COMPLETION BREAKDOWN */}
-
-        <div className="mt-8 border-t border-[#292938] pt-6">
-          <h3 className="text-sm font-semibold">Task completion breakdown</h3>
-          <p className={mutedText}>Tasks recorded over the last seven days.</p>
-
-          <div className="mt-5 grid grid-cols-2 gap-3">
-            <div className="rounded-xl border border-emerald-500/10 bg-emerald-500/[0.05] p-4">
-              <p className="text-xs text-[#88889a]">Completed</p>
-              <p className="mt-2 text-2xl font-bold text-emerald-400">
-                {weeklyFocusCompleted}
+            <div className="rounded-2xl border border-[#292938] bg-[#14141e] p-5">
+              <p className="text-xs font-medium text-[#88889a]">
+                Screen time today
               </p>
-            </div>
-
-            <div className="rounded-xl border border-amber-500/10 bg-amber-500/[0.05] p-4">
-              <p className="text-xs text-[#88889a]">Pending</p>
-              <p className="mt-2 text-2xl font-bold text-amber-400">
-                {weeklyFocusPending}
+              <p className="mt-3 text-3xl font-bold">
+                {formatTime(todayTotal)}
               </p>
+              <p className="mt-2 text-xs text-[#88889a]">Across tracked apps</p>
             </div>
           </div>
 
-          <div className="mt-4 h-2 overflow-hidden rounded-full bg-[#292938]">
-            <div
-              className="h-full rounded-full bg-emerald-400 transition-all"
-              style={{ width: `${focusCompletionRate}%` }}
-            />
-          </div>
+          <div className={cardClass}>
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 className="text-base font-semibold">Your week</h2>
+                <p className="mt-1 text-xs text-[#88889a]">
+                  A quick look at daily activity.
+                </p>
+              </div>
+              <span className="text-xs text-[#777789]">Last 7 days</span>
+            </div>
 
-          <div className="mt-2 flex justify-between text-xs text-[#777789]">
-            <span>{focusCompletionRate}% completed</span>
-            <span>{weeklyFocusTasks} total tasks</span>
-          </div>
-        </div>
-
-        {/* TOP TASKS */}
-
-        <div className="mt-8 border-t border-[#292938] pt-6">
-          <h3 className="text-sm font-semibold">Most time-consuming tasks</h3>
-          <p className={mutedText}>
-            Tasks with the highest recorded focus time this week.
-          </p>
-
-          {topTasks.length === 0 ? (
-            <p className="mt-5 text-sm text-[#88889a]">
-              No task focus time recorded yet. Start a task timer to see your
-              analytics.
-            </p>
-          ) : (
-            <div className="mt-6 space-y-5">
-              {topTasks.map((task) => {
-                const percentage = (task.seconds / maxTaskSeconds) * 100;
+            <div className="mt-6 grid grid-cols-7 gap-2 sm:gap-4">
+              {weekData.map((day) => {
+                const height =
+                  day.completedTasks === 0
+                    ? 4
+                    : Math.max((day.completedTasks / maxCompleted) * 100, 8);
 
                 return (
+                  <div
+                    key={day.date}
+                    className="flex min-w-0 flex-col items-center gap-2"
+                  >
+                    <span className="text-xs font-medium text-[#c4b5fd]">
+                      {day.completedTasks}
+                    </span>
+                    <div className="flex h-28 w-full items-end rounded-lg bg-[#1c1c29] p-1">
+                      <div
+                        className={`w-full rounded-md transition-all ${
+                          day.date === todayKey
+                            ? "bg-violet-400"
+                            : "bg-violet-700/70"
+                        }`}
+                        style={{ height: `${height}%` }}
+                        title={`${day.label}: ${day.completedTasks} completed`}
+                      />
+                    </div>
+                    <span className="text-[11px] text-[#88889a]">
+                      {day.label}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="mt-6 grid gap-3 border-t border-[#292938] pt-5 sm:grid-cols-3">
+              <div>
+                <p className="text-xs text-[#88889a]">Best day</p>
+                <p className="mt-1 text-sm font-semibold text-white">
+                  {bestDay.completedTasks > 0 ? bestDay.label : "No data yet"}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-[#88889a]">
+                  Compared with last week
+                </p>
+                <p
+                  className={`mt-1 text-sm font-semibold ${
+                    productivityDifference > 0
+                      ? "text-emerald-400"
+                      : productivityDifference < 0
+                        ? "text-red-400"
+                        : "text-white"
+                  }`}
+                >
+                  {productivityDifference > 0 ? "+" : ""}
+                  {productivityDifference} tasks
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-[#88889a]">Weekly focus time</p>
+                <p className="mt-1 text-sm font-semibold text-violet-300">
+                  {formatTime(weeklyFocusTime)}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className={cardClass}>
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-semibold">Goals</h2>
+                <p className="mt-1 text-xs text-[#88889a]">
+                  Your overall completion.
+                </p>
+              </div>
+              <span className="text-2xl font-bold text-violet-300">
+                {goalProgress}%
+              </span>
+            </div>
+            <div className="mt-4 h-2 overflow-hidden rounded-full bg-[#292938]">
+              <div
+                className="h-full rounded-full bg-violet-500 transition-all"
+                style={{ width: `${goalProgress}%` }}
+              />
+            </div>
+            <p className="mt-2 text-xs text-[#88889a]">
+              {completedGoals} of {goals.length} goals completed
+            </p>
+          </div>
+        </div>
+      )}
+
+      {activeTab === "focus" && (
+        <div className="space-y-5">
+          <DailyFocusGoal />
+
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="rounded-2xl border border-violet-500/20 bg-violet-500/[0.07] p-5">
+              <p className="text-xs text-violet-300">Today</p>
+              <p className="mt-2 text-2xl font-bold">
+                {formatTime(todayFocusTime)}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-[#292938] bg-[#14141e] p-5">
+              <p className="text-xs text-[#88889a]">This week</p>
+              <p className="mt-2 text-2xl font-bold">
+                {formatTime(weeklyFocusTime)}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-[#292938] bg-[#14141e] p-5">
+              <p className="text-xs text-[#88889a]">Daily average</p>
+              <p className="mt-2 text-2xl font-bold">
+                {formatTime(averageDailyFocus)}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-[#292938] bg-[#14141e] p-5">
+              <p className="text-xs text-[#88889a]">Task completion</p>
+              <p className="mt-2 text-2xl font-bold text-emerald-400">
+                {focusCompletionRate}%
+              </p>
+            </div>
+          </div>
+
+          <div className={cardClass}>
+            <h2 className="text-base font-semibold">Daily focus time</h2>
+            <p className="mt-1 text-xs text-[#88889a]">
+              Tracked time for each of the last seven days.
+            </p>
+            <div className="mt-6 grid grid-cols-7 gap-2 sm:gap-4">
+              {focusWeekData.map((day) => {
+                const height =
+                  day.seconds === 0
+                    ? 4
+                    : Math.max((day.seconds / maxFocusTime) * 100, 8);
+                return (
+                  <div
+                    key={day.date}
+                    className="flex min-w-0 flex-col items-center gap-2"
+                  >
+                    <span className="text-[10px] text-violet-300 sm:text-xs">
+                      {formatTime(day.seconds)}
+                    </span>
+                    <div className="flex h-32 w-full items-end rounded-lg bg-[#1c1c29] p-1">
+                      <div
+                        className={`w-full rounded-md ${day.date === todayKey ? "bg-violet-400" : "bg-violet-700/70"}`}
+                        style={{ height: `${height}%` }}
+                      />
+                    </div>
+                    <span className="text-[11px] text-[#88889a]">
+                      {day.label}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 border-t border-[#292938] pt-5 text-xs text-[#88889a]">
+              <span>
+                <span className="text-emerald-400">{weeklyFocusCompleted}</span>{" "}
+                completed
+              </span>
+              <span>
+                <span className="text-amber-400">{weeklyFocusPending}</span>{" "}
+                pending
+              </span>
+              <span>{weeklyFocusTasks} total tasks</span>
+            </div>
+          </div>
+
+          <div className={cardClass}>
+            <h2 className="text-base font-semibold">
+              Most time-consuming tasks
+            </h2>
+            <p className="mt-1 text-xs text-[#88889a]">
+              Where your focus time went this week.
+            </p>
+            {topTasks.length === 0 ? (
+              <p className="mt-5 text-sm text-[#88889a]">
+                No task focus time recorded yet.
+              </p>
+            ) : (
+              <div className="mt-6 space-y-5">
+                {topTasks.map((task) => (
                   <div key={task.title}>
-                    <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <div className="mb-2 flex items-center justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="break-words text-sm font-medium text-[#e4e4ed]">
+                        <p className="break-words text-sm font-medium">
                           {task.title}
                         </p>
                         <p className="mt-1 text-xs text-[#777789]">
                           {task.completed} completed instances
                         </p>
                       </div>
-
                       <span className="shrink-0 text-sm font-semibold text-violet-300">
                         {formatFocusTime(task.seconds)}
                       </span>
                     </div>
-
                     <div className="h-2 overflow-hidden rounded-full bg-[#292938]">
                       <div
-                        className="h-full rounded-full bg-violet-500 transition-all"
-                        style={{ width: `${percentage}%` }}
+                        className="h-full rounded-full bg-violet-500"
+                        style={{
+                          width: `${(task.seconds / maxTaskSeconds) * 100}%`,
+                        }}
                       />
                     </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="rounded-2xl border border-violet-500/20 bg-gradient-to-r from-violet-500/[0.10] to-[#14141e] p-5">
+            <p className="text-xs font-medium text-violet-300">
+              Your strongest focus day
+            </p>
+            <p className="mt-2 text-2xl font-bold">
+              {mostFocusedDay.seconds > 0
+                ? mostFocusedDay.label
+                : "Not enough data yet"}
+            </p>
+            <p className="mt-1 text-sm text-[#88889a]">
+              {formatTime(mostFocusedDay.seconds)} tracked
+            </p>
+          </div>
+        </div>
+      )}
+
+      {activeTab === "screen" && (
+        <div className="space-y-5">
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="rounded-2xl border border-violet-500/20 bg-violet-500/[0.07] p-5">
+              <p className="text-xs text-violet-300">Today</p>
+              <p className="mt-2 text-3xl font-bold">
+                {formatTime(todayTotal)}
+              </p>
+              <p className="mt-1 text-xs text-[#88889a]">
+                Recorded screen time
+              </p>
+            </div>
+            <div className="rounded-2xl border border-[#292938] bg-[#14141e] p-5">
+              <p className="text-xs text-[#88889a]">Yesterday</p>
+              <p className="mt-2 text-3xl font-bold">
+                {formatTime(yesterdayTotal)}
+              </p>
+              <p className="mt-1 text-xs text-[#88889a]">
+                Previous day's usage
+              </p>
+            </div>
+            <div className="rounded-2xl border border-[#292938] bg-[#14141e] p-5">
+              <p className="text-xs text-[#88889a]">Daily change</p>
+              {percentageChange === null ? (
+                <p className="mt-2 text-lg font-semibold text-[#88889a]">
+                  No comparison yet
+                </p>
+              ) : (
+                <>
+                  <p
+                    className={`mt-2 text-3xl font-bold ${
+                      difference > 0
+                        ? "text-red-400"
+                        : difference < 0
+                          ? "text-emerald-400"
+                          : "text-white"
+                    }`}
+                  >
+                    {difference > 0 ? "+" : ""}
+                    {percentageChange}%
+                  </p>
+                  <p className="mt-1 text-xs text-[#88889a]">
+                    {difference > 0
+                      ? "More than yesterday"
+                      : difference < 0
+                        ? "Less than yesterday"
+                        : "Same as yesterday"}
+                  </p>
+                </>
+              )}
+            </div>
+          </div>
+
+          <div className={cardClass}>
+            <div className="flex items-end justify-between gap-3">
+              <div>
+                <h2 className="text-base font-semibold">Weekly screen time</h2>
+                <p className="mt-1 text-xs text-[#88889a]">
+                  Daily usage across the last seven days.
+                </p>
+              </div>
+              <span className="text-sm font-semibold text-violet-300">
+                {formatTime(weeklyTotal)}
+              </span>
+            </div>
+            <div className="mt-6 grid grid-cols-7 gap-2 sm:gap-4">
+              {weekData.map((day) => {
+                const height =
+                  day.seconds === 0
+                    ? 4
+                    : Math.max((day.seconds / maxDailySeconds) * 100, 8);
+                return (
+                  <div
+                    key={day.date}
+                    className="flex min-w-0 flex-col items-center gap-2"
+                  >
+                    <span className="text-[10px] text-violet-300 sm:text-xs">
+                      {formatTime(day.seconds)}
+                    </span>
+                    <div className="flex h-32 w-full items-end rounded-lg bg-[#1c1c29] p-1">
+                      <div
+                        className={`w-full rounded-md ${day.date === todayKey ? "bg-violet-400" : "bg-violet-700/70"}`}
+                        style={{ height: `${height}%` }}
+                      />
+                    </div>
+                    <span className="text-[11px] text-[#88889a]">
+                      {day.label}
+                    </span>
                   </div>
                 );
               })}
             </div>
-          )}
-        </div>
-
-        {/* BEST FOCUS DAY */}
-
-        <div className="mt-8 rounded-xl border border-violet-500/20 bg-violet-500/[0.06] p-5">
-          <p className="text-xs font-medium text-violet-300">Best focus day</p>
-          <p className="mt-2 text-2xl font-bold text-violet-300">
-            {mostFocusedDay.seconds > 0 ? mostFocusedDay.label : "No data yet"}
-          </p>
-          <p className="mt-1 text-sm text-[#88889a]">
-            {formatTime(mostFocusedDay.seconds)} of tracked focus time
-          </p>
-        </div>
-      </div>
-
-      {/* FOCUS SESSION HISTORY */}
-
-      <div className={cardClass}>
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-500/10 text-xl">
-              📋
-            </div>
-            <div>
-              <h2 className="text-lg font-bold">Focus session history</h2>
+            <div className="mt-6 border-t border-[#292938] pt-5">
               <p className="text-xs text-[#88889a]">
-                A record of your completed focus sessions.
+                Compared with the previous seven days
               </p>
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-violet-500/20 bg-violet-500/[0.06] px-4 py-3">
-            <p className="text-xs text-violet-300">Today's sessions</p>
-            <p className="mt-1 text-xl font-bold text-violet-300">
-              {todaySessions.length}
-            </p>
-          </div>
-        </div>
-
-        <div className="mt-5 grid gap-3 sm:grid-cols-2">
-          <div className="rounded-xl border border-[#292938] bg-[#191923] p-4">
-            <p className="text-xs text-[#88889a]">Today's session time</p>
-            <p className="mt-2 text-2xl font-bold text-violet-300">
-              {formatFocusTime(todaySessionTime)}
-            </p>
-          </div>
-
-          <div className="rounded-xl border border-[#292938] bg-[#191923] p-4">
-            <p className="text-xs text-[#88889a]">All recorded sessions</p>
-            <p className="mt-2 text-2xl font-bold text-violet-300">
-              {allSessions.length}
-            </p>
-          </div>
-        </div>
-
-        <div className="mt-6 border-t border-[#292938] pt-5">
-          <h3 className="text-sm font-semibold">Recent sessions</h3>
-          <p className={mutedText}>Your ten most recent focus sessions.</p>
-
-          {recentSessions.length === 0 ? (
-            <div className="mt-5 rounded-xl border border-dashed border-[#39394a] p-6 text-center">
-              <p className="text-sm text-[#aaaabb]">
-                No focus sessions recorded yet.
-              </p>
-              <p className="mt-2 text-xs text-[#777789]">
-                Start a task timer and pause it when you're finished. Your
-                session will appear here.
-              </p>
-            </div>
-          ) : (
-            <div className="mt-4 space-y-2">
-              {recentSessions.map((session) => (
-                <div
-                  key={session.id}
-                  className="flex flex-col gap-3 rounded-xl border border-[#292938] bg-[#191923] p-4 transition-colors hover:border-violet-500/30 sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <div className="min-w-0">
-                    <p className="break-words text-sm font-medium text-[#e4e4ed]">
-                      {session.taskTitle}
-                    </p>
-                    <p className="mt-1 text-xs text-[#777789]">
-                      {formatSessionDate(session.date)}
-                      {" · "}
-                      {formatSessionTime(session.startedAt)}
-                      {" – "}
-                      {formatSessionTime(session.endedAt)}
-                    </p>
-                  </div>
-
-                  <div className="shrink-0 sm:text-right">
-                    <p className="text-sm font-semibold text-violet-300">
-                      {formatFocusTime(session.durationSeconds)}
-                    </p>
-                    <p className="mt-1 text-xs text-[#777789]">Focus time</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* PRODUCTIVITY OVERVIEW */}
-
-      <div className={cardClass}>
-        <div className="mb-6">
-          <h2 className="text-lg font-bold">Productivity overview</h2>
-          <p className={mutedText}>
-            Your task performance over the last seven days.
-          </p>
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/[0.05] p-4">
-            <p className="text-xs font-medium text-emerald-300">
-              Completed tasks
-            </p>
-            <p className="mt-3 text-3xl font-bold text-emerald-400">
-              {weeklyCompleted}
-            </p>
-            <p className="mt-2 text-xs text-[#88889a]">Last 7 days</p>
-          </div>
-
-          <div className="rounded-xl border border-violet-500/20 bg-violet-500/[0.05] p-4">
-            <p className="text-xs font-medium text-violet-300">
-              Completion rate
-            </p>
-            <p className="mt-3 text-3xl font-bold text-violet-300">
-              {completionRate}%
-            </p>
-            <p className="mt-2 text-xs text-[#88889a]">
-              {weeklyCompleted} of {weeklyTasks} tasks
-            </p>
-          </div>
-
-          <div className="rounded-xl border border-amber-500/20 bg-amber-500/[0.05] p-4">
-            <p className="text-xs font-medium text-amber-300">
-              Most productive day
-            </p>
-            <p className="mt-3 text-3xl font-bold text-amber-300">
-              {bestDay.completedTasks > 0 ? bestDay.label : "No data"}
-            </p>
-            <p className="mt-2 text-xs text-[#88889a]">
-              {bestDay.completedTasks} tasks completed
-            </p>
-          </div>
-        </div>
-
-        {/* PRODUCTIVITY CHART */}
-
-        <div className="mt-8">
-          <h3 className="text-sm font-semibold">Daily productivity</h3>
-          <p className={mutedText}>Completed tasks per day.</p>
-
-          <div className="mt-6 flex h-48 items-end gap-2 sm:gap-4">
-            {weekData.map((day) => {
-              const height =
-                day.completedTasks === 0
-                  ? 2
-                  : (day.completedTasks / maxCompleted) * 100;
-
-              return (
-                <div
-                  key={day.date}
-                  className="flex h-full flex-1 flex-col items-center gap-2"
-                >
-                  <span className="text-xs text-emerald-400">
-                    {day.completedTasks}
-                  </span>
-
-                  <div className="flex min-h-0 w-full flex-1 items-end">
-                    <div
-                      className={`w-full rounded-t-lg transition-all ${
-                        day.date === todayKey
-                          ? "bg-emerald-400"
-                          : "bg-emerald-700/60"
-                      }`}
-                      style={{ height: `${height}%` }}
-                    />
-                  </div>
-
-                  <span className="text-xs text-[#88889a]">{day.label}</span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* WEEKLY COMPARISON */}
-
-        <div className="mt-6 border-t border-[#292938] pt-5">
-          <p className="text-xs text-[#88889a]">
-            Compared with the previous 7 days
-          </p>
-          <p
-            className={`mt-2 text-lg font-bold ${
-              productivityDifference > 0
-                ? "text-emerald-400"
-                : productivityDifference < 0
-                  ? "text-red-400"
-                  : "text-[#c4c4d0]"
-            }`}
-          >
-            {productivityDifference > 0 ? "+" : ""}
-            {productivityDifference} tasks
-          </p>
-        </div>
-      </div>
-
-      {/* GOAL PROGRESS */}
-
-      <div className={cardClass}>
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <h2 className="text-lg font-bold">Goal progress</h2>
-            <p className={mutedText}>Overall goal completion.</p>
-          </div>
-
-          <span className="text-3xl font-bold text-violet-300">
-            {goalProgress}%
-          </span>
-        </div>
-
-        <div className="mt-5 h-2.5 overflow-hidden rounded-full bg-[#292938]">
-          <div
-            className="h-full rounded-full bg-violet-500 transition-all duration-500"
-            style={{ width: `${goalProgress}%` }}
-          />
-        </div>
-
-        <p className="mt-3 text-xs text-[#88889a]">
-          {completedGoals} / {goals.length} goals completed
-        </p>
-      </div>
-
-      {/* DAILY SCREEN TIME */}
-
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        <div className="rounded-2xl border border-violet-500/20 bg-gradient-to-br from-violet-950/60 to-[#14141e] p-5">
-          <p className="text-xs font-medium text-violet-300">
-            TODAY'S SCREEN TIME
-          </p>
-          <p className="mt-4 text-3xl font-bold">{formatTime(todayTotal)}</p>
-          <p className="mt-2 text-xs text-[#88889a]">Total recorded usage</p>
-        </div>
-
-        <div className="rounded-2xl border border-[#292938] bg-[#14141e] p-5">
-          <p className="text-xs font-medium text-[#88889a]">YESTERDAY</p>
-          <p className="mt-4 text-3xl font-bold">
-            {formatTime(yesterdayTotal)}
-          </p>
-          <p className="mt-2 text-xs text-[#777789]">Previous day's usage</p>
-        </div>
-
-        <div className="rounded-2xl border border-[#292938] bg-[#14141e] p-5">
-          <p className="text-xs font-medium text-[#88889a]">DAILY COMPARISON</p>
-
-          {percentageChange === null ? (
-            <p className="mt-4 text-xl font-bold text-[#88889a]">
-              No comparison yet
-            </p>
-          ) : (
-            <>
               <p
-                className={`mt-4 text-3xl font-bold ${
-                  difference > 0
+                className={`mt-1 text-sm font-semibold ${
+                  weeklyDifference > 0
                     ? "text-red-400"
-                    : difference < 0
+                    : weeklyDifference < 0
                       ? "text-emerald-400"
-                      : "text-[#c4c4d0]"
+                      : "text-white"
                 }`}
               >
-                {difference > 0 ? "+" : ""}
-                {percentageChange}%
+                {weeklyDifference > 0 ? "+" : ""}
+                {formatTime(Math.abs(weeklyDifference))}
+                {weeklyDifference > 0
+                  ? " more"
+                  : weeklyDifference < 0
+                    ? " less"
+                    : " — no difference"}
               </p>
-
-              <p className="mt-2 text-xs text-[#88889a]">
-                {difference > 0
-                  ? "More screen time than yesterday"
-                  : difference < 0
-                    ? "Less screen time than yesterday"
-                    : "Same as yesterday"}
-              </p>
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* WEEKLY SCREEN TIME CHART */}
-
-      <div className={cardClass}>
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h3 className="text-lg font-bold">Weekly screen time</h3>
-            <p className={mutedText}>
-              Your screen time over the last seven days.
-            </p>
+            </div>
           </div>
 
-          <div className="rounded-xl border border-violet-500/20 bg-violet-500/[0.06] px-4 py-3">
-            <p className="text-xs text-violet-300">Weekly total</p>
-            <p className="mt-1 text-xl font-bold text-violet-300">
-              {formatTime(weeklyTotal)}
+          <div className={cardClass}>
+            <h2 className="text-base font-semibold">Today's app usage</h2>
+            <p className="mt-1 text-xs text-[#88889a]">
+              A breakdown of where your screen time went.
             </p>
-          </div>
-        </div>
-
-        <div className="mt-8 flex h-48 items-end justify-between gap-2 sm:gap-4">
-          {weekData.map((day) => {
-            const height =
-              day.seconds === 0
-                ? 3
-                : Math.max((day.seconds / maxDailySeconds) * 100, 5);
-
-            return (
-              <div
-                key={day.date}
-                className="flex h-full flex-1 flex-col items-center justify-end gap-3"
-              >
-                <div className="flex h-full w-full items-end">
-                  <div
-                    className={`w-full rounded-t-lg transition-all ${
-                      day.date === todayKey
-                        ? "bg-violet-400"
-                        : "bg-violet-700/60"
-                    }`}
-                    style={{ height: `${height}%` }}
-                    title={`${day.label}: ${formatTime(day.seconds)}`}
-                  />
-                </div>
-                <span className="text-xs text-[#88889a]">{day.label}</span>
+            {appBreakdown.length === 0 ? (
+              <p className="mt-5 text-sm text-[#88889a]">
+                No screen time recorded today yet.
+              </p>
+            ) : (
+              <div className="mt-6 space-y-5">
+                {appBreakdown.map((app) => {
+                  const percentage =
+                    todayTotal > 0 ? (app.seconds / todayTotal) * 100 : 0;
+                  return (
+                    <div key={app.name}>
+                      <div className="mb-2 flex justify-between gap-3 text-sm">
+                        <span className="font-medium">{app.name}</span>
+                        <span className="text-[#88889a]">
+                          {formatTime(app.seconds)} · {Math.round(percentage)}%
+                        </span>
+                      </div>
+                      <div className="h-2 overflow-hidden rounded-full bg-[#292938]">
+                        <div
+                          className="h-full rounded-full bg-violet-500"
+                          style={{ width: `${percentage}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
-            );
-          })}
-        </div>
+            )}
+          </div>
 
-        <div className="mt-6 border-t border-[#292938] pt-5">
-          <p className="text-xs text-[#88889a]">
-            Compared with the previous seven days
-          </p>
-
-          <p
-            className={`mt-2 text-lg font-bold ${
-              weeklyDifference > 0
-                ? "text-red-400"
-                : weeklyDifference < 0
-                  ? "text-emerald-400"
-                  : "text-[#c4c4d0]"
-            }`}
-          >
-            {weeklyDifference > 0 ? "+" : ""}
-            {formatTime(Math.abs(weeklyDifference))}
-            {weeklyDifference > 0
-              ? " more"
-              : weeklyDifference < 0
-                ? " less"
-                : " — no difference"}
-          </p>
-        </div>
-      </div>
-
-      {/* APP BREAKDOWN */}
-
-      <div className={cardClass}>
-        <div className="mb-6">
-          <h3 className="text-lg font-bold">Today's app breakdown</h3>
-          <p className={mutedText}>See where your time is going.</p>
-        </div>
-
-        {appBreakdown.length === 0 ? (
-          <p className="text-sm text-[#88889a]">
-            No screen time recorded today yet.
-          </p>
-        ) : (
-          <div className="space-y-5">
-            {appBreakdown.map((app) => {
-              const percentage =
-                todayTotal > 0 ? (app.seconds / todayTotal) * 100 : 0;
-
-              return (
-                <div key={app.name}>
-                  <div className="mb-2 flex items-center justify-between gap-3">
-                    <span className="text-sm font-medium text-[#e4e4ed]">
-                      {app.name}
-                    </span>
-                    <span className="text-xs text-[#88889a]">
-                      {formatTime(app.seconds)} · {Math.round(percentage)}%
-                    </span>
-                  </div>
-
-                  <div className="h-2 overflow-hidden rounded-full bg-[#292938]">
+          <div className={cardClass}>
+            <h2 className="text-base font-semibold">
+              Daily screen-time history
+            </h2>
+            {history.length === 0 ? (
+              <p className="mt-4 text-sm text-[#88889a]">
+                No daily history recorded yet.
+              </p>
+            ) : (
+              <div className="mt-4 divide-y divide-[#292938]">
+                {[...history]
+                  .sort((a, b) => b.date.localeCompare(a.date))
+                  .map((record) => (
                     <div
-                      className="h-full rounded-full bg-violet-500 transition-all"
-                      style={{ width: `${percentage}%` }}
-                    />
+                      key={record.date}
+                      className="flex items-center justify-between gap-3 py-3"
+                    >
+                      <span className="text-sm text-[#b7b7c5]">
+                        {formatSessionDate(record.date)}
+                      </span>
+                      <span className="text-sm font-semibold text-violet-300">
+                        {formatTime(record.totalSeconds)}
+                      </span>
+                    </div>
+                  ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {activeTab === "sessions" && (
+        <div className="space-y-5">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="rounded-2xl border border-violet-500/20 bg-violet-500/[0.07] p-5">
+              <p className="text-xs text-violet-300">Today's sessions</p>
+              <p className="mt-2 text-3xl font-bold">{todaySessions.length}</p>
+              <p className="mt-1 text-xs text-[#88889a]">
+                {formatFocusTime(todaySessionTime)} total focus time
+              </p>
+            </div>
+            <div className="rounded-2xl border border-[#292938] bg-[#14141e] p-5">
+              <p className="text-xs text-[#88889a]">All recorded sessions</p>
+              <p className="mt-2 text-3xl font-bold">{allSessions.length}</p>
+              <p className="mt-1 text-xs text-[#88889a]">
+                Across all recorded days
+              </p>
+            </div>
+          </div>
+
+          <div className={cardClass}>
+            <h2 className="text-base font-semibold">Recent focus sessions</h2>
+            <p className="mt-1 text-xs text-[#88889a]">
+              Your ten most recent completed sessions.
+            </p>
+            {recentSessions.length === 0 ? (
+              <div className="mt-5 rounded-xl border border-dashed border-[#39394a] p-8 text-center">
+                <p className="text-sm text-[#b7b7c5]">No focus sessions yet.</p>
+                <p className="mt-2 text-xs text-[#777789]">
+                  Start a task timer and pause it when you're finished.
+                </p>
+              </div>
+            ) : (
+              <div className="mt-4 divide-y divide-[#292938]">
+                {recentSessions.map((session) => (
+                  <div
+                    key={session.id}
+                    className="flex flex-col gap-2 py-4 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div className="min-w-0">
+                      <p className="break-words text-sm font-medium">
+                        {session.taskTitle}
+                      </p>
+                      <p className="mt-1 text-xs text-[#777789]">
+                        {formatSessionDate(session.date)} ·{" "}
+                        {formatSessionTime(session.startedAt)} –{" "}
+                        {formatSessionTime(session.endedAt)}
+                      </p>
+                    </div>
+                    <span className="text-sm font-semibold text-violet-300">
+                      {formatFocusTime(session.durationSeconds)}
+                    </span>
                   </div>
-                </div>
-              );
-            })}
+                ))}
+              </div>
+            )}
           </div>
-        )}
-      </div>
-
-      {/* DAILY HISTORY */}
-
-      <div className={cardClass}>
-        <h3 className="text-lg font-bold">Daily history</h3>
-        <p className={mutedText}>Your previously recorded screen time.</p>
-
-        {history.length === 0 ? (
-          <p className="mt-5 text-sm text-[#88889a]">
-            No daily history recorded yet.
-          </p>
-        ) : (
-          <div className="mt-5 space-y-1">
-            {[...history]
-              .sort((a, b) => b.date.localeCompare(a.date))
-              .map((record) => (
-                <div
-                  key={record.date}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-transparent px-3 py-4 transition-colors hover:border-[#292938] hover:bg-[#191923]"
-                >
-                  <span className="text-sm text-[#b7b7c5]">{record.date}</span>
-                  <span className="text-sm font-semibold text-violet-300">
-                    {formatTime(record.totalSeconds)}
-                  </span>
-                </div>
-              ))}
-          </div>
-        )}
-      </div>
+        </div>
+      )}
     </section>
   );
 }

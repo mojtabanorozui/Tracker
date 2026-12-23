@@ -19,7 +19,6 @@ export default function DailyFocusGoal() {
   const [goalLoaded, setGoalLoaded] = useState(false);
   const [now, setNow] = useState(Date.now());
 
-  // Load saved goal
   useEffect(() => {
     try {
       const savedGoal = localStorage.getItem(STORAGE_KEY);
@@ -38,14 +37,12 @@ export default function DailyFocusGoal() {
     setGoalLoaded(true);
   }, []);
 
-  // Save goal whenever it changes
   useEffect(() => {
     if (!goalLoaded) return;
 
     localStorage.setItem(STORAGE_KEY, String(goalHours));
   }, [goalHours, goalLoaded]);
 
-  // Update live timer progress
   useEffect(() => {
     const interval = setInterval(() => {
       setNow(Date.now());
@@ -75,7 +72,6 @@ export default function DailyFocusGoal() {
   );
 
   const remainingSeconds = Math.max(0, goalSeconds - focusSeconds);
-
   const completed = focusSeconds >= goalSeconds;
 
   function updateGoal(value: string) {
@@ -86,19 +82,33 @@ export default function DailyFocusGoal() {
     }
   }
 
-  if (!loaded || !goalLoaded) {
-    return null;
-  }
+  if (!loaded || !goalLoaded) return null;
 
   return (
-    <section className="rounded-2xl border border-zinc-800 bg-zinc-900 p-5 text-white md:p-6">
+    <section className="overflow-hidden rounded-2xl border border-[#292938] bg-[#14141e] p-5 text-white shadow-sm md:p-6">
+      {/* HEADER */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-sky-400">
-            Daily target
-          </p>
+          <div className="flex items-center gap-2">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-500/10 text-violet-400">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                className="h-5 w-5"
+              >
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 7v5l3 2" />
+              </svg>
+            </div>
 
-          <h2 className="mt-2 text-xl font-bold">Focus goal</h2>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-violet-400">
+              Daily target
+            </p>
+          </div>
+
+          <h2 className="mt-3 text-xl font-bold tracking-tight">Focus goal</h2>
 
           <p className="mt-1 text-sm text-zinc-500">
             Build your daily focus consistency.
@@ -106,10 +116,10 @@ export default function DailyFocusGoal() {
         </div>
 
         <div
-          className={`rounded-xl px-3 py-2 text-xs font-semibold ${
+          className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${
             completed
-              ? "bg-emerald-500/10 text-emerald-400"
-              : "bg-sky-500/10 text-sky-400"
+              ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-400"
+              : "border-violet-500/20 bg-violet-500/10 text-violet-400"
           }`}
         >
           {completed ? "Goal completed" : "In progress"}
@@ -117,70 +127,117 @@ export default function DailyFocusGoal() {
       </div>
 
       {/* PROGRESS */}
-      <div className="mt-6">
-        <div className="mb-3 flex items-end justify-between gap-3">
+      <div className="mt-7">
+        <div className="flex items-end justify-between gap-3">
           <div>
-            <p className="text-3xl font-bold text-white">
+            <p className="text-3xl font-bold tracking-tight tabular-nums">
               {formatTime(focusSeconds)}
             </p>
-            <p className="mt-1 text-xs text-zinc-500">Focused today</p>
+            <p className="mt-1 text-xs text-zinc-500">Total focus time today</p>
           </div>
 
-          <p className="text-sm font-semibold text-sky-400">{progress}%</p>
+          <p className="text-lg font-bold tabular-nums text-violet-400">
+            {progress}%
+          </p>
         </div>
 
-        <div className="h-3 overflow-hidden rounded-full bg-zinc-800">
+        <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-[#292938]">
           <div
-            className={`h-full rounded-full transition-all duration-500 ${
-              completed ? "bg-emerald-500" : "bg-sky-500"
+            className={`h-full rounded-full transition-all duration-700 ${
+              completed
+                ? "bg-emerald-500"
+                : "bg-gradient-to-r from-violet-600 to-violet-400"
             }`}
             style={{ width: `${progress}%` }}
           />
         </div>
 
-        <div className="mt-3 flex flex-wrap justify-between gap-2 text-xs text-zinc-500">
+        <div className="mt-3 flex justify-between text-xs text-zinc-500">
           <span>0h</span>
           <span>Target: {goalHours}h</span>
         </div>
       </div>
 
       {/* REMAINING TIME */}
-      <div className="mt-6 rounded-xl border border-zinc-800 bg-zinc-950/60 p-4">
-        {completed ? (
-          <>
-            <p className="text-sm font-semibold text-emerald-400">
-              Daily goal achieved!
+      <div className="mt-6 rounded-xl border border-[#292938] bg-[#191923] p-4">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-medium text-zinc-500">
+              {completed ? "Daily achievement" : "Remaining focus time"}
             </p>
+
+            <p
+              className={`mt-2 text-2xl font-bold tracking-tight tabular-nums ${
+                completed ? "text-emerald-400" : "text-violet-400"
+              }`}
+            >
+              {completed ? "Completed!" : formatTime(remainingSeconds)}
+            </p>
+
             <p className="mt-1 text-xs text-zinc-500">
-              You've reached your focus target for today.
+              {completed
+                ? "You've reached your focus target for today."
+                : "Keep going. You're making progress."}
             </p>
-          </>
-        ) : (
-          <>
-            <p className="text-sm text-zinc-400">Remaining focus time</p>
-            <p className="mt-2 text-2xl font-bold text-sky-400">
-              {formatTime(remainingSeconds)}
-            </p>
-          </>
-        )}
+          </div>
+
+          <div
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
+              completed
+                ? "bg-emerald-500/10 text-emerald-400"
+                : "bg-violet-500/10 text-violet-400"
+            }`}
+          >
+            {completed ? (
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                className="h-6 w-6"
+              >
+                <path d="m5 12 4 4L19 6" />
+              </svg>
+            ) : (
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                className="h-6 w-6"
+              >
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 7v5l3 2" />
+              </svg>
+            )}
+          </div>
+        </div>
       </div>
 
       {/* EDIT GOAL */}
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-        <label htmlFor="daily-focus-goal" className="text-sm text-zinc-400">
-          Daily target (hours)
-        </label>
+        <div>
+          <p className="text-sm font-medium text-zinc-300">
+            Daily focus target
+          </p>
+          <p className="mt-1 text-xs text-zinc-500">
+            Set between 15 minutes and 24 hours.
+          </p>
+        </div>
 
-        <input
-          id="daily-focus-goal"
-          type="number"
-          min="0.25"
-          max="24"
-          step="0.25"
-          value={goalHours}
-          onChange={(event) => updateGoal(event.target.value)}
-          className="w-24 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-center text-sm text-white outline-none transition focus:border-sky-500"
-        />
+        <div className="flex items-center gap-2 rounded-xl border border-[#292938] bg-[#191923] px-3 py-2 transition focus-within:border-violet-500/60">
+          <input
+            id="daily-focus-goal"
+            type="number"
+            min="0.25"
+            max="24"
+            step="0.25"
+            value={goalHours}
+            onChange={(event) => updateGoal(event.target.value)}
+            className="w-12 bg-transparent text-center text-sm font-semibold text-white outline-none"
+          />
+          <span className="text-xs text-zinc-500">hours</span>
+        </div>
       </div>
     </section>
   );
