@@ -9,7 +9,7 @@ export class SupabaseService {
   constructor(private configService: ConfigService) {
     this.supabase = createClient(
       this.configService.getOrThrow<string>('SUPABASE_URL'),
-      this.configService.getOrThrow<string>('SUPABASE_KEY'),
+      this.configService.getOrThrow<string>('SUPABASE_PUBLISHABLE_KEY'),
     );
   }
 
