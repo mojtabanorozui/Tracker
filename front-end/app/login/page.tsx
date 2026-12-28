@@ -1,9 +1,46 @@
 "use client";
 
+import type { FormEvent } from "react";
 import { useState } from "react";
 
 export default function LoginPage() {
   const [isLogin, setIsLogin] = useState(true);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+
+    setLoading(true);
+    setError("");
+
+    try {
+      const response = await fetch("http://localhost:3001/auth/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email,
+          password,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Login failed");
+      }
+
+      console.log("Login successful:", data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong");
+    } finally {
+      setLoading(false);
+    }
+  }
 
   return (
     <main className="relative min-h-screen overflow-hidden bg-[#10091e] flex items-center justify-center px-4 py-10">
@@ -81,12 +118,13 @@ export default function LoginPage() {
             </p>
           </div>
 
-          <form onSubmit={(e) => e.preventDefault()} className="space-y-5">
+          <form onSubmit={handleSubmit} className="space-y-5">
             {!isLogin && (
               <div>
                 <label className="block text-sm text-white/70 mb-2">
                   Username
                 </label>
+
                 <input
                   type="text"
                   placeholder="Your username"
@@ -99,9 +137,12 @@ export default function LoginPage() {
               <label className="block text-sm text-white/70 mb-2">
                 Email address
               </label>
+
               <input
                 type="email"
                 placeholder="you@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
                 required
                 className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3.5 text-white placeholder:text-white/25 outline-none transition focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20"
               />
@@ -111,8 +152,11 @@ export default function LoginPage() {
               <label className="block text-sm text-white/70 mb-2">
                 Password
               </label>
+
               <input
                 type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
                 required
                 className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3.5 text-white placeholder:text-white/25 outline-none transition focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20"
@@ -130,11 +174,18 @@ export default function LoginPage() {
               </div>
             )}
 
+            {error && <p className="text-sm text-red-400">{error}</p>}
+
             <button
               type="submit"
-              className="w-full rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 py-4 text-white font-semibold shadow-lg shadow-violet-600/25 transition hover:brightness-110 hover:shadow-violet-600/40 active:scale-[0.98]"
+              disabled={loading}
+              className="w-full rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 py-4 text-white font-semibold shadow-lg shadow-violet-600/25 transition hover:brightness-110 hover:shadow-violet-600/40 active:scale-[0.98] disabled:opacity-50"
             >
-              {isLogin ? "Sign In" : "Create Account"}
+              {loading
+                ? "Please wait..."
+                : isLogin
+                  ? "Sign In"
+                  : "Create Account"}
             </button>
           </form>
 
@@ -142,7 +193,10 @@ export default function LoginPage() {
             {isLogin ? "Don't have an account?" : "Already have an account?"}{" "}
             <button
               type="button"
-              onClick={() => setIsLogin(!isLogin)}
+              onClick={() => {
+                setIsLogin(!isLogin);
+                setError("");
+              }}
               className="text-violet-300 font-semibold hover:text-white transition"
             >
               {isLogin ? "Sign up" : "Sign in"}
