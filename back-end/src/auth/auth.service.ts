@@ -31,4 +31,20 @@ export class AuthService {
     }
     return data;
   }
+
+  async forgotPassword(email: string) {
+    const supabase = this.supabaseService.getClient();
+
+    const { data, error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: 'http://localhost:3000/reset-password',
+    });
+
+    if (error) {
+      throw new UnauthorizedException(error.message);
+    }
+
+    return {
+      message: 'Password recovery email sent successfully',
+    };
+  }
 }

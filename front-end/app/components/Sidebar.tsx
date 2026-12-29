@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
-
+import { useState } from "react";
+import { supabase } from "../lib/supabase";
 const links = [
   { href: "/", label: "Dashboard", icon: "dashboard" },
   { href: "/tasks", label: "Tasks", icon: "tasks" },
@@ -54,6 +55,14 @@ const icons: Record<string, ReactNode> = {
 
   flame: (
     <path d="M12 22c-5 0-8-3-8-7 0-4 3-7 6-10 0 4 2 5 3 6 2-2 3-5 3-8 4 4 5 8 5 12 0 4-4 7-9 7Z" />
+  ),
+
+  logout: (
+    <>
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+      <path d="m16 17 5-5-5-5" />
+      <path d="M21 12H9" />
+    </>
   ),
 };
 
@@ -115,6 +124,34 @@ function isLinkActive(pathname: string, href: string) {
 
 export default function Sidebar() {
   const pathname = usePathname();
+  const router = useRouter();
+
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
+
+  async function handleLogout() {
+    setLoggingOut(true);
+    setLogoutError("");
+
+    try {
+      // Sign out and clear the current browser session.
+      const { error } = await supabase.auth.signOut({
+        scope: "local",
+      });
+
+      if (error) {
+        throw error;
+      }
+
+      router.replace("/login");
+      router.refresh();
+    } catch (err) {
+      setLogoutError(
+        err instanceof Error ? err.message : "Logout failed. Try again.",
+      );
+      setLoggingOut(false);
+    }
+  }
 
   return (
     <>
@@ -177,6 +214,24 @@ export default function Sidebar() {
 
         {/* Bottom Section */}
         <div className="mt-auto">
+          {/* Logout */}
+          <button
+            type="button"
+            onClick={handleLogout}
+            disabled={loggingOut}
+            className="mb-4 flex w-full items-center gap-3 rounded-xl border border-red-500/10 bg-red-500/[0.05] px-3.5 py-3 text-[13px] font-medium text-red-400 transition-all hover:bg-red-500/15 hover:text-red-300 disabled:opacity-50"
+          >
+            <NavIcon name="logout" />
+            {loggingOut ? "Logging out..." : "Logout"}
+          </button>
+
+          {logoutError && (
+            <p role="alert" className="mb-3 text-xs text-red-400">
+              {logoutError}
+            </p>
+          )}
+
+          {/* Motivation card */}
           <div className="rounded-2xl border border-violet-500/15 bg-gradient-to-br from-violet-500/[0.12] via-violet-500/[0.05] to-transparent p-4">
             <div className="mb-3 flex h-8 w-8 items-center justify-center rounded-lg bg-violet-500/15 text-violet-300">
               <svg
@@ -188,6 +243,7 @@ export default function Sidebar() {
                 strokeWidth="1.8"
                 strokeLinecap="round"
                 strokeLinejoin="round"
+                aria-hidden="true"
               >
                 <path d="M12 3v2M12 19v2M3 12h2M19 12h2" />
                 <circle cx="12" cy="12" r="7" />
@@ -243,7 +299,24 @@ export default function Sidebar() {
               </Link>
             );
           })}
+
+          {/* Mobile logout */}
+          <button
+            type="button"
+            onClick={handleLogout}
+            disabled={loggingOut}
+            className="flex shrink-0 items-center gap-2 rounded-xl border border-red-500/20 bg-red-500/10 px-3 py-2.5 text-xs font-medium text-red-400 transition hover:bg-red-500/20 disabled:opacity-50"
+          >
+            <NavIcon name="logout" />
+            {loggingOut ? "Logging out..." : "Logout"}
+          </button>
         </nav>
+
+        {logoutError && (
+          <p role="alert" className="mt-2 text-xs text-red-400">
+            {logoutError}
+          </p>
+        )}
       </div>
     </>
   );

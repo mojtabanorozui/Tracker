@@ -20,4 +20,9 @@ export class AuthController {
   getMe(@Req() request: Request) {
     return request.user;
   }
+
+  @Post('forgot-password')
+  forgotPassword(@Body('email') email: string) {
+    return this.authService.forgotPassword(email);
+  }
 }

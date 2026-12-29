@@ -1,11 +1,14 @@
 "use client";
+"use client";
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import StreakCard from "./components/StreakCard";
-import XPCard from "./components/XPCard";
-import { useGoals } from "./lib/useGoals";
-import { useTasks } from "./lib/useTasks";
+
+import StreakCard from "../components/StreakCard";
+import XPCard from "../components/XPCard";
+
+import { useGoals } from "../lib/useGoals";
+import { useTasks } from "../lib/useTasks";
 
 interface StoredApp {
   totalSeconds: number;
@@ -56,6 +59,7 @@ function getActivityColor(score: number) {
   if (score <= 1) return "bg-violet-950";
   if (score <= 3) return "bg-violet-800";
   if (score <= 5) return "bg-violet-600";
+
   return "bg-violet-400";
 }
 
@@ -142,7 +146,7 @@ export default function Home() {
         const days: ActivityDay[] = [];
 
         for (let i = 181; i >= 0; i--) {
-          const date = new Date();
+          const date = new Date(now);
           date.setHours(12, 0, 0, 0);
           date.setDate(date.getDate() - i);
 
@@ -176,11 +180,12 @@ export default function Home() {
   const progress = Math.min(100, Math.max(0, dailyProgress));
   const activeDays = activity.filter((day) => day.score > 0).length;
 
+  // Avoid generating the current date during rendering.
   const firstDay = activity[0]
     ? new Date(`${activity[0].date}T12:00:00`)
-    : new Date();
+    : null;
 
-  const paddingDays = firstDay.getDay();
+  const paddingDays = firstDay ? firstDay.getDay() : 0;
 
   const calendarCells = [
     ...Array.from({ length: paddingDays }, (_, index) => ({
@@ -353,6 +358,7 @@ export default function Home() {
                 <span className="text-2xl font-bold text-white">
                   {progress}%
                 </span>
+
                 <span className="mt-1 text-[9px] font-bold uppercase tracking-widest text-violet-300">
                   Complete
                 </span>
@@ -374,6 +380,7 @@ export default function Home() {
           <h2 className="text-base font-semibold text-white">
             Today at a glance
           </h2>
+
           <p className="mt-1 text-xs text-zinc-500">
             Your daily performance overview.
           </p>
@@ -404,6 +411,7 @@ export default function Home() {
 
               <div className="mt-2 flex items-center justify-between">
                 <p className="text-xs text-zinc-500">{stat.detail}</p>
+
                 <span className="text-sm text-zinc-600 transition group-hover:translate-x-1 group-hover:text-violet-400">
                   →
                 </span>
@@ -446,6 +454,7 @@ export default function Home() {
 
           <div className="rounded-xl border border-violet-500/15 bg-violet-500/[0.07] px-4 py-2.5">
             <p className="text-xl font-bold text-violet-300">{activeDays}</p>
+
             <p className="text-[9px] font-bold uppercase tracking-widest text-zinc-500">
               Active days
             </p>

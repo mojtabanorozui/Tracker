@@ -1,23 +1,71 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import type { FormEvent } from "react";
 import { useState } from "react";
+import { supabase } from "../lib/supabase";
 
 export default function LoginPage() {
+  const router = useRouter();
+
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
+  // Send password recovery email
+  async function handleForgotPassword() {
+    if (!email) {
+      setError("Please enter your email address first.");
+      return;
+    }
+
+    setLoading(true);
+    setError("");
+    setSuccess("");
+
+    try {
+      const response = await fetch(
+        "http://localhost:3001/auth/forgot-password",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ email }),
+        },
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Could not send recovery email");
+      }
+
+      setSuccess("Password recovery email sent! Check your Gmail.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  // Handle login and signup
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
     setLoading(true);
     setError("");
+    setSuccess("");
 
     try {
-      const response = await fetch("http://localhost:3001/auth/login", {
+      const endpoint = isLogin
+        ? "http://localhost:3001/auth/login"
+        : "http://localhost:3001/auth/signup";
+
+      const response = await fetch(endpoint, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -31,10 +79,33 @@ export default function LoginPage() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.message || "Login failed");
+        throw new Error(data.message || "Authentication failed");
       }
 
-      console.log("Login successful:", data);
+      if (isLogin) {
+        // Make sure the backend returned a session
+        if (!data.session) {
+          throw new Error("No session returned from the server.");
+        }
+
+        // Save the Supabase session in the browser
+        const { error: sessionError } = await supabase.auth.setSession({
+          access_token: data.session.access_token,
+          refresh_token: data.session.refresh_token,
+        });
+
+        if (sessionError) {
+          throw new Error(sessionError.message);
+        }
+
+        setSuccess("Login successful!");
+
+        // Redirect to the dashboard
+        router.replace("/");
+        router.refresh();
+      } else {
+        setSuccess("Account created! Check your Gmail for confirmation.");
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
     } finally {
@@ -58,6 +129,7 @@ export default function LoginPage() {
 
       {/* Purple glow */}
       <div className="absolute w-[500px] h-[500px] bg-violet-600/20 rounded-full blur-[140px] -top-40 -right-40" />
+
       <div className="absolute w-[400px] h-[400px] bg-purple-700/20 rounded-full blur-[130px] -bottom-40 -left-40" />
 
       {/* Login card */}
@@ -83,7 +155,11 @@ export default function LoginPage() {
           <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-black/25 mb-8">
             <button
               type="button"
-              onClick={() => setIsLogin(true)}
+              onClick={() => {
+                setIsLogin(true);
+                setError("");
+                setSuccess("");
+              }}
               className={`py-3 rounded-lg text-sm font-semibold transition-all ${
                 isLogin
                   ? "bg-violet-600 text-white shadow-lg shadow-violet-600/20"
@@ -95,7 +171,11 @@ export default function LoginPage() {
 
             <button
               type="button"
-              onClick={() => setIsLogin(false)}
+              onClick={() => {
+                setIsLogin(false);
+                setError("");
+                setSuccess("");
+              }}
               className={`py-3 rounded-lg text-sm font-semibold transition-all ${
                 !isLogin
                   ? "bg-violet-600 text-white shadow-lg shadow-violet-600/20"
@@ -106,6 +186,7 @@ export default function LoginPage() {
             </button>
           </div>
 
+          {/* Heading */}
           <div className="mb-7">
             <h2 className="text-2xl font-bold text-white">
               {isLogin ? "Welcome back." : "Create your account."}
@@ -118,64 +199,71 @@ export default function LoginPage() {
             </p>
           </div>
 
+          {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-5">
-            {!isLogin && (
-              <div>
-                <label className="block text-sm text-white/70 mb-2">
-                  Username
-                </label>
-
-                <input
-                  type="text"
-                  placeholder="Your username"
-                  className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3.5 text-white placeholder:text-white/25 outline-none transition focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20"
-                />
-              </div>
-            )}
-
+            {/* Email */}
             <div>
-              <label className="block text-sm text-white/70 mb-2">
+              <label
+                htmlFor="email"
+                className="block text-sm text-white/70 mb-2"
+              >
                 Email address
               </label>
 
               <input
+                id="email"
                 type="email"
                 placeholder="you@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                autoComplete="email"
                 required
                 className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3.5 text-white placeholder:text-white/25 outline-none transition focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20"
               />
             </div>
 
+            {/* Password */}
             <div>
-              <label className="block text-sm text-white/70 mb-2">
+              <label
+                htmlFor="password"
+                className="block text-sm text-white/70 mb-2"
+              >
                 Password
               </label>
 
               <input
+                id="password"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
+                autoComplete={isLogin ? "current-password" : "new-password"}
                 required
                 className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3.5 text-white placeholder:text-white/25 outline-none transition focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20"
               />
             </div>
 
+            {/* Forgot Password */}
             {isLogin && (
               <div className="flex justify-end">
                 <button
                   type="button"
-                  className="text-xs text-violet-300 hover:text-violet-200 transition"
+                  onClick={handleForgotPassword}
+                  disabled={loading}
+                  className="text-xs text-violet-300 hover:text-violet-200 transition disabled:opacity-50"
                 >
                   Forgot password?
                 </button>
               </div>
             )}
 
+            {/* Error message */}
             {error && <p className="text-sm text-red-400">{error}</p>}
 
+            {/* Success message */}
+            {success && <p className="text-sm text-green-400">{success}</p>}
+
+            {/* Submit */}
             <button
               type="submit"
               disabled={loading}
@@ -189,6 +277,7 @@ export default function LoginPage() {
             </button>
           </form>
 
+          {/* Switch Login / Signup */}
           <p className="text-center text-sm text-white/40 mt-7">
             {isLogin ? "Don't have an account?" : "Already have an account?"}{" "}
             <button
@@ -196,6 +285,7 @@ export default function LoginPage() {
               onClick={() => {
                 setIsLogin(!isLogin);
                 setError("");
+                setSuccess("");
               }}
               className="text-violet-300 font-semibold hover:text-white transition"
             >
