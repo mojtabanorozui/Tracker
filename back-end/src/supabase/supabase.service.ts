@@ -16,4 +16,23 @@ export class SupabaseService {
   getClient() {
     return this.supabase;
   }
+
+  // Create a client authenticated as the current user
+  getUserClient(token: string) {
+    return createClient(
+      this.configService.getOrThrow<string>('SUPABASE_URL'),
+      this.configService.getOrThrow<string>('SUPABASE_PUBLISHABLE_KEY'),
+      {
+        global: {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        },
+        auth: {
+          persistSession: false,
+          autoRefreshToken: false,
+        },
+      },
+    );
+  }
 }

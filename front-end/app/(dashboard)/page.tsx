@@ -1,9 +1,7 @@
 "use client";
-"use client";
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-
 import StreakCard from "../components/StreakCard";
 import XPCard from "../components/XPCard";
 

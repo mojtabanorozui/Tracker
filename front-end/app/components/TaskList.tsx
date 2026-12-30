@@ -5,9 +5,9 @@ import { useTasks, type Task } from "../lib/useTasks";
 
 interface TaskListProps {
   tasks: Task[];
-  onEdit?: (id: number, newTitle: string) => void;
-  onToggle?: (id: number) => void;
-  onDelete?: (id: number) => void;
+  onEdit?: (id: string, newTitle: string) => void;
+  onToggle?: (id: string) => void;
+  onDelete?: (id: string) => void;
   readOnly?: boolean;
 }
 
@@ -32,7 +32,7 @@ export default function TaskList({
 }: TaskListProps) {
   const { startTimer, pauseTimer } = useTasks();
 
-  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [draftTitle, setDraftTitle] = useState("");
   const [now, setNow] = useState(0);
 
@@ -54,7 +54,7 @@ export default function TaskList({
     return saved + elapsed;
   }
 
-  function saveEdit(id: number) {
+  function saveEdit(id: string) {
     const title = draftTitle.trim();
 
     if (!title || readOnly) return;
@@ -199,6 +199,7 @@ export default function TaskList({
                                   : "bg-zinc-500"
                             }`}
                           />
+
                           {task.completed
                             ? "Completed"
                             : isRunning
@@ -277,6 +278,7 @@ export default function TaskList({
                     <p className="font-mono text-sm font-semibold tabular-nums tracking-wider text-zinc-200">
                       {formatTimer(elapsedTime)}
                     </p>
+
                     <p className="text-[10px] text-zinc-600">Focus time</p>
                   </div>
                 </div>

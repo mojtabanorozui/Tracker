@@ -1,5 +1,7 @@
 "use client";
 
+import { supabase } from "./supabase";
+
 import {
   createContext,
   useContext,
@@ -9,16 +11,17 @@ import {
 } from "react";
 
 export interface Task {
-  id: number;
+  id: string;
   title: string;
   completed: boolean;
   totalSeconds?: number;
   startedAt?: number | null;
+  created_at?: string;
 }
 
 export interface FocusSession {
   id: string;
-  taskId: number;
+  taskId: string;
   taskTitle: string;
   date: string;
   startedAt: number;
@@ -46,16 +49,73 @@ interface TasksContextType {
   streakMilestone: number;
 
   addTask: (title: string) => void;
-  toggleTask: (id: number) => void;
-  editTask: (id: number, title: string) => void;
-  deleteTask: (id: number) => void;
-  carryTask: (date: string, id: number) => void;
+  toggleTask: (id: string) => void;
+  editTask: (id: string, title: string) => void;
+  deleteTask: (id: string) => void;
+  carryTask: (date: string, id: string) => void;
 
-  startTimer: (id: number) => void;
-  pauseTimer: (id: number) => void;
+  startTimer: (id: string) => void;
+  pauseTimer: (id: string) => void;
 }
 
+interface ApiTask {
+  id: string;
+  user_id: string;
+  title: string;
+  completed: boolean;
+  created_at: string;
+}
+
+const API_URL = "http://localhost:3001";
+
 const TasksContext = createContext<TasksContextType | null>(null);
+
+// Get the latest Supabase token and send a request to NestJS.
+async function taskRequest<T>(
+  endpoint: string,
+  method = "GET",
+  body?: object,
+): Promise<T> {
+  const { data, error } = await supabase.auth.getSession();
+
+  if (error) throw error;
+
+  const token = data.session?.access_token;
+
+  if (!token) {
+    throw new Error("You are not logged in. Please log in again.");
+  }
+
+  const response = await fetch(`${API_URL}${endpoint}`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+
+  if (!response.ok) {
+    const result = await response.json().catch(() => null);
+
+    throw new Error(result?.message || `Request failed: ${response.status}`);
+  }
+
+  if (response.status === 204) {
+    return null as T;
+  }
+
+  return response.json();
+}
+
+function reportTaskError(error: unknown) {
+  console.error("DayTrack task error:", error);
+
+  const message =
+    error instanceof Error ? error.message : "Something went wrong.";
+
+  window.alert(message);
+}
 
 function dateKey(date: Date) {
   const year = date.getFullYear();
@@ -68,7 +128,6 @@ function dateKey(date: Date) {
 function previousDay(date: Date) {
   const previous = new Date(date);
   previous.setDate(previous.getDate() - 1);
-
   return previous;
 }
 
@@ -117,7 +176,6 @@ function calculateStreaks(history: TaskHistory, today: string) {
   return { currentStreak, longestStreak };
 }
 
-// Stop a timer and create a focus session
 function stopTaskTimer(
   task: Task,
   endTime: number = Date.now(),
@@ -128,6 +186,7 @@ function stopTaskTimer(
   }
 
   const startedAt = task.startedAt;
+
   const elapsed = Math.max(0, Math.floor((endTime - startedAt) / 1000));
 
   const session: FocusSession | null =
@@ -159,7 +218,6 @@ function addSession(
 ): FocusSessionHistory {
   const existing = history[session.date] ?? [];
 
-  // Prevent duplicate sessions
   if (existing.some((item) => item.id === session.id)) {
     return history;
   }
@@ -173,42 +231,148 @@ function addSession(
 export function TasksProvider({ children }: { children: ReactNode }) {
   const [history, setHistory] = useState<TaskHistory>({});
   const [focusSessions, setFocusSessions] = useState<FocusSessionHistory>({});
+
   const [today, setToday] = useState("");
   const [loaded, setLoaded] = useState(false);
 
-  // Load saved tasks and focus sessions
+  // Load local history, then synchronize today's tasks with NestJS.
   useEffect(() => {
-    const todayDate = dateKey(new Date());
+    let cancelled = false;
 
-    try {
-      const savedHistory = localStorage.getItem("daytrack_task_history");
+    async function loadTasks() {
+      const todayDate = dateKey(new Date());
 
-      if (savedHistory) {
-        setHistory(JSON.parse(savedHistory));
-      } else {
-        const oldTasks = localStorage.getItem("daytrack_tasks");
+      let loadedHistory: TaskHistory = {};
+      let loadedSessions: FocusSessionHistory = {};
 
-        if (oldTasks) {
-          setHistory({
-            [todayDate]: JSON.parse(oldTasks),
-          });
+      try {
+        const savedHistory = localStorage.getItem("daytrack_task_history");
+
+        if (savedHistory) {
+          loadedHistory = JSON.parse(savedHistory);
+        } else {
+          const oldTasks = localStorage.getItem("daytrack_tasks");
+
+          if (oldTasks) {
+            loadedHistory = {
+              [todayDate]: JSON.parse(oldTasks),
+            };
+          }
+        }
+
+        for (const date of Object.keys(loadedHistory)) {
+          loadedHistory[date] = loadedHistory[date].map((task) => ({
+            ...task,
+            id: String(task.id),
+          }));
+        }
+
+        const savedSessions = localStorage.getItem("daytrack_focus_sessions");
+
+        if (savedSessions) {
+          loadedSessions = JSON.parse(savedSessions);
+
+          for (const date of Object.keys(loadedSessions)) {
+            loadedSessions[date] = loadedSessions[date].map((session) => ({
+              ...session,
+              taskId: String(session.taskId),
+            }));
+          }
+        }
+      } catch (error) {
+        console.error("Could not load DayTrack data:", error);
+      }
+
+      if (cancelled) return;
+
+      setHistory(loadedHistory);
+      setFocusSessions(loadedSessions);
+      setToday(todayDate);
+
+      try {
+        const remoteTasks = await taskRequest<ApiTask[]>("/tasks");
+
+        // Migrate existing local tasks to the backend once per user.
+        const { data } = await supabase.auth.getUser();
+        const userId = data.user?.id;
+
+        if (!userId) {
+          throw new Error("Could not identify the logged-in user.");
+        }
+
+        const migrationKey = `daytrack_tasks_migrated_${userId}`;
+        const alreadyMigrated = localStorage.getItem(migrationKey) === "true";
+
+        if (!alreadyMigrated) {
+          const localTasks = loadedHistory[todayDate] ?? [];
+          const remoteIds = new Set(remoteTasks.map((task) => task.id));
+
+          for (const localTask of localTasks) {
+            if (remoteIds.has(localTask.id)) continue;
+
+            let created = await taskRequest<ApiTask>("/tasks", "POST", {
+              title: localTask.title,
+            });
+
+            if (localTask.completed) {
+              created = await taskRequest<ApiTask>(
+                `/tasks/${created.id}`,
+                "PATCH",
+                { completed: true },
+              );
+            }
+
+            remoteTasks.push(created);
+          }
+
+          localStorage.setItem(migrationKey, "true");
+        }
+
+        if (cancelled) return;
+
+        // Preserve local timer information while using backend task data.
+        const localById = new Map(
+          (loadedHistory[todayDate] ?? []).map((task) => [task.id, task]),
+        );
+
+        const synchronizedTasks: Task[] = remoteTasks.map((remoteTask) => {
+          const localTask = localById.get(remoteTask.id);
+
+          return {
+            id: remoteTask.id,
+            title: remoteTask.title,
+            completed: remoteTask.completed,
+            created_at: remoteTask.created_at,
+            totalSeconds: localTask?.totalSeconds ?? 0,
+            startedAt: localTask?.startedAt ?? null,
+          };
+        });
+
+        loadedHistory = {
+          ...loadedHistory,
+          [todayDate]: synchronizedTasks,
+        };
+
+        setHistory(loadedHistory);
+      } catch (error) {
+        console.error("Could not synchronize tasks with backend:", error);
+
+        // Keep local data available if the backend is temporarily unavailable.
+      } finally {
+        if (!cancelled) {
+          setLoaded(true);
         }
       }
-
-      const savedSessions = localStorage.getItem("daytrack_focus_sessions");
-
-      if (savedSessions) {
-        setFocusSessions(JSON.parse(savedSessions));
-      }
-    } catch (error) {
-      console.error("Could not load DayTrack data:", error);
     }
 
-    setToday(todayDate);
-    setLoaded(true);
+    loadTasks();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  // Save task history and activity statistics
+  // Save task history and activity statistics.
   useEffect(() => {
     if (!loaded) return;
 
@@ -233,7 +397,7 @@ export function TasksProvider({ children }: { children: ReactNode }) {
     }
   }, [history, loaded]);
 
-  // Save focus session history
+  // Save focus session history.
   useEffect(() => {
     if (!loaded) return;
 
@@ -247,29 +411,26 @@ export function TasksProvider({ children }: { children: ReactNode }) {
     }
   }, [focusSessions, loaded]);
 
-  // Automatically switch days at midnight
+  // Automatically switch days at midnight.
   useEffect(() => {
     const interval = setInterval(() => {
       const currentDate = dateKey(new Date());
 
-      setToday((previous) => {
-        if (previous !== currentDate) {
-          return currentDate;
-        }
-
-        return previous;
-      });
+      setToday((previous) =>
+        previous !== currentDate ? currentDate : previous,
+      );
     }, 1000);
 
     return () => clearInterval(interval);
   }, []);
 
-  // Stop unfinished timers and save their sessions when the day changes
+  // Stop unfinished timers from previous days.
   useEffect(() => {
     if (!loaded || !today) return;
 
     const updatedHistory = { ...history };
     let updatedSessions = { ...focusSessions };
+
     let historyChanged = false;
     let sessionsChanged = false;
 
@@ -286,25 +447,20 @@ export function TasksProvider({ children }: { children: ReactNode }) {
 
         if (result.session) {
           updatedSessions = addSession(updatedSessions, result.session);
+
           sessionsChanged = true;
         }
 
         historyChanged = true;
+
         return result.task;
       });
 
-      if (historyChanged) {
-        updatedHistory[date] = updatedTasks;
-      }
+      updatedHistory[date] = updatedTasks;
     }
 
-    if (historyChanged) {
-      setHistory(updatedHistory);
-    }
-
-    if (sessionsChanged) {
-      setFocusSessions(updatedSessions);
-    }
+    if (historyChanged) setHistory(updatedHistory);
+    if (sessionsChanged) setFocusSessions(updatedSessions);
   }, [today, loaded]);
 
   const tasks = history[today] ?? [];
@@ -320,133 +476,186 @@ export function TasksProvider({ children }: { children: ReactNode }) {
     }));
   }
 
-  function addTask(title: string) {
+  // CREATE
+  async function addTask(title: string) {
     const trimmed = title.trim();
-
     if (!trimmed) return;
 
-    updateTasks((current) => [
-      ...current,
-      {
-        id: Date.now(),
+    try {
+      const created = await taskRequest<ApiTask>("/tasks", "POST", {
         title: trimmed,
-        completed: false,
-        totalSeconds: 0,
-        startedAt: null,
-      },
-    ]);
+      });
+
+      updateTasks((current) => [
+        ...current,
+        {
+          id: created.id,
+          title: created.title,
+          completed: created.completed,
+          created_at: created.created_at,
+          totalSeconds: 0,
+          startedAt: null,
+        },
+      ]);
+    } catch (error) {
+      reportTaskError(error);
+    }
   }
 
-  function toggleTask(id: number) {
-    const currentDate = dateKey(new Date());
-    const currentTasks = history[currentDate] ?? [];
-
-    const updatedTasks = currentTasks.map((task) => {
-      if (task.id !== id) return task;
-
-      const result = stopTaskTimer(task);
-
-      if (result.session) {
-        setFocusSessions((current) => addSession(current, result.session!));
-      }
-
-      return {
-        ...result.task,
-        completed: !task.completed,
-      };
-    });
-
-    setToday(currentDate);
-    setHistory((current) => ({
-      ...current,
-      [currentDate]: updatedTasks,
-    }));
-  }
-
-  function editTask(id: number, title: string) {
-    if (!title.trim()) return;
-
-    updateTasks((current) =>
-      current.map((task) =>
-        task.id === id ? { ...task, title: title.trim() } : task,
-      ),
-    );
-  }
-
-  function deleteTask(id: number) {
+  // TOGGLE
+  async function toggleTask(id: string) {
     const currentDate = dateKey(new Date());
     const currentTasks = history[currentDate] ?? [];
     const target = currentTasks.find((task) => task.id === id);
 
-    if (target) {
+    if (!target) return;
+
+    const newCompleted = !target.completed;
+
+    try {
+      await taskRequest<ApiTask>(`/tasks/${id}`, "PATCH", {
+        completed: newCompleted,
+      });
+
+      let session: FocusSession | null = null;
       const result = stopTaskTimer(target);
+
+      session = result.session;
+
+      setToday(currentDate);
+
+      setHistory((current) => ({
+        ...current,
+        [currentDate]: (current[currentDate] ?? []).map((task) =>
+          task.id === id
+            ? {
+                ...result.task,
+                completed: newCompleted,
+              }
+            : task,
+        ),
+      }));
+
+      if (session) {
+        setFocusSessions((current) => addSession(current, session!));
+      }
+    } catch (error) {
+      reportTaskError(error);
+    }
+  }
+
+  // UPDATE
+  async function editTask(id: string, title: string) {
+    const trimmed = title.trim();
+    if (!trimmed) return;
+
+    try {
+      const updated = await taskRequest<ApiTask>(`/tasks/${id}`, "PATCH", {
+        title: trimmed,
+      });
+
+      updateTasks((current) =>
+        current.map((task) =>
+          task.id === id ? { ...task, title: updated.title } : task,
+        ),
+      );
+    } catch (error) {
+      reportTaskError(error);
+    }
+  }
+
+  // DELETE
+  async function deleteTask(id: string) {
+    const currentDate = dateKey(new Date());
+    const currentTasks = history[currentDate] ?? [];
+    const target = currentTasks.find((task) => task.id === id);
+
+    if (!target) return;
+
+    try {
+      await taskRequest<ApiTask>(`/tasks/${id}`, "DELETE");
+
+      const result = stopTaskTimer(target);
+
+      setToday(currentDate);
+
+      setHistory((current) => ({
+        ...current,
+        [currentDate]: (current[currentDate] ?? []).filter(
+          (task) => task.id !== id,
+        ),
+      }));
 
       if (result.session) {
         setFocusSessions((current) => addSession(current, result.session!));
       }
+    } catch (error) {
+      reportTaskError(error);
     }
-
-    setToday(currentDate);
-    setHistory((current) => ({
-      ...current,
-      [currentDate]: (current[currentDate] ?? []).filter(
-        (task) => task.id !== id,
-      ),
-    }));
   }
 
-  // Copy an unfinished task to today
-  function carryTask(date: string, id: number) {
+  // Copy an unfinished task to today.
+  async function carryTask(date: string, id: string) {
     const currentDate = dateKey(new Date());
+
     const task = history[date]?.find((item) => item.id === id);
 
     if (!task || task.completed || date === currentDate) return;
 
-    setToday(currentDate);
+    try {
+      const created = await taskRequest<ApiTask>("/tasks", "POST", {
+        title: task.title,
+      });
 
-    setHistory((current) => ({
-      ...current,
-      [currentDate]: [
-        ...(current[currentDate] ?? []),
-        {
-          id: Date.now(),
-          title: task.title,
-          completed: false,
-          totalSeconds: 0,
-          startedAt: null,
-        },
-      ],
-    }));
+      setToday(currentDate);
+
+      setHistory((current) => ({
+        ...current,
+        [currentDate]: [
+          ...(current[currentDate] ?? []),
+          {
+            id: created.id,
+            title: created.title,
+            completed: false,
+            created_at: created.created_at,
+            totalSeconds: 0,
+            startedAt: null,
+          },
+        ],
+      }));
+    } catch (error) {
+      reportTaskError(error);
+    }
   }
 
-  // Start one timer and automatically pause all other task timers
-  function startTimer(id: number) {
+  // Start one timer and pause all others.
+  function startTimer(id: string) {
     const currentDate = dateKey(new Date());
     const currentTasks = history[currentDate] ?? [];
+
     const targetTask = currentTasks.find((task) => task.id === id);
 
     if (!targetTask || targetTask.completed) return;
 
     const now = Date.now();
-    const updatedSessions = { ...focusSessions };
+    let updatedSessions = { ...focusSessions };
 
     const updatedTasks = currentTasks.map((task) => {
       if (task.id === id) {
         return task.startedAt != null ? task : { ...task, startedAt: now };
       }
 
-      const result = stopTaskTimer(task);
+      const result = stopTaskTimer(task, now);
 
       if (result.session) {
-        const nextSessions = addSession(updatedSessions, result.session);
-
-        Object.assign(updatedSessions, nextSessions);
+        updatedSessions = addSession(updatedSessions, result.session);
       }
 
       return result.task;
     });
 
     setToday(currentDate);
+
     setHistory((current) => ({
       ...current,
       [currentDate]: updatedTasks,
@@ -455,10 +664,11 @@ export function TasksProvider({ children }: { children: ReactNode }) {
     setFocusSessions(updatedSessions);
   }
 
-  // Pause a task timer
-  function pauseTimer(id: number) {
+  // Pause a task timer.
+  function pauseTimer(id: string) {
     const currentDate = dateKey(new Date());
     const currentTasks = history[currentDate] ?? [];
+
     const targetTask = currentTasks.find((task) => task.id === id);
 
     if (!targetTask) return;
@@ -466,6 +676,7 @@ export function TasksProvider({ children }: { children: ReactNode }) {
     const result = stopTaskTimer(targetTask);
 
     setToday(currentDate);
+
     setHistory((current) => ({
       ...current,
       [currentDate]: (current[currentDate] ?? []).map((task) =>
@@ -478,8 +689,9 @@ export function TasksProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  // Daily statistics
+  // Daily statistics.
   const completedTasks = tasks.filter((task) => task.completed).length;
+
   const totalTasks = tasks.length;
   const pendingTasks = totalTasks - completedTasks;
 

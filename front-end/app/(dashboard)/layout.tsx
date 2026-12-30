@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-
+import Onboarding from "../components/Onboarding";
 import Sidebar from "../components/Sidebar";
 import { supabase } from "../lib/supabase";
 
@@ -12,13 +12,11 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const router = useRouter();
-
   const [authorized, setAuthorized] = useState(false);
 
   useEffect(() => {
     let active = true;
 
-    // Check whether the user is logged in
     async function checkSession() {
       const {
         data: { session },
@@ -37,7 +35,6 @@ export default function DashboardLayout({
 
     checkSession();
 
-    // Listen for logout and session changes
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event) => {
@@ -47,27 +44,25 @@ export default function DashboardLayout({
       }
     });
 
-    // Clean up the listener
     return () => {
       active = false;
       subscription.unsubscribe();
     };
   }, [router]);
 
-  // Don't display the sidebar while checking authentication
-  if (!authorized) {
-    return null;
-  }
+  if (!authorized) return null;
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen w-full">
       <Sidebar />
 
-      <main className="min-h-screen md:ml-64">
-        <div className="mx-auto max-w-[1600px] px-5 py-8 md:px-10 md:py-10">
+      <div className="min-h-screen w-full min-w-0 md:pl-64">
+        <main className="mx-auto min-h-screen w-full min-w-0 max-w-[1600px] px-4 py-5 sm:px-6 md:px-8 md:py-7">
           {children}
-        </div>
-      </main>
+        </main>
+      </div>
+
+      <Onboarding />
     </div>
   );
 }
