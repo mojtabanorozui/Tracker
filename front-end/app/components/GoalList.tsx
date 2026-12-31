@@ -1,13 +1,13 @@
 interface Goal {
-  id: number;
+  id: string;
   title: string;
   completed: boolean;
 }
 
 interface GoalListProps {
   goals: Goal[];
-  onToggle: (id: number) => void;
-  onDelete: (id: number) => void;
+  onToggle: (id: string) => void;
+  onDelete: (id: string) => void;
 }
 
 export default function GoalList({ goals, onToggle, onDelete }: GoalListProps) {
@@ -43,7 +43,6 @@ export default function GoalList({ goals, onToggle, onDelete }: GoalListProps) {
           )}
 
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            {/* Goal information */}
             <div className="flex min-w-0 items-center gap-3">
               <div
                 className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-lg ${
@@ -84,7 +83,6 @@ export default function GoalList({ goals, onToggle, onDelete }: GoalListProps) {
               </div>
             </div>
 
-            {/* Actions */}
             <div className="flex items-center gap-2 sm:shrink-0">
               <button
                 type="button"

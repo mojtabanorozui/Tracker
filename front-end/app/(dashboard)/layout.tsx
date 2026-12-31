@@ -56,11 +56,11 @@ export default function DashboardLayout({
     <div className="min-h-screen w-full">
       <Sidebar />
 
-      <div className="min-h-screen w-full min-w-0 md:pl-64">
-        <main className="mx-auto min-h-screen w-full min-w-0 max-w-[1600px] px-4 py-5 sm:px-6 md:px-8 md:py-7">
+      <main className="min-h-screen w-full min-w-0">
+        <div className="mx-auto min-h-screen w-full min-w-0 max-w-[1600px] px-4 py-5 sm:px-6 md:px-8 md:py-7">
           {children}
-        </main>
-      </div>
+        </div>
+      </main>
 
       <Onboarding />
     </div>

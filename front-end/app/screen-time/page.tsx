@@ -30,7 +30,7 @@ export default function ScreenTimePage() {
 
         <footer className="mt-6 flex items-center gap-2 text-xs text-zinc-500">
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-          Your screen-time data is stored locally.
+          Your screen-time data is securely synced with your account.
         </footer>
       </div>
     </main>

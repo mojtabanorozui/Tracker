@@ -1,5 +1,7 @@
 "use client";
 
+import { supabase } from "./supabase";
+
 import {
   createContext,
   useContext,
@@ -9,9 +11,18 @@ import {
 } from "react";
 
 export interface Goal {
-  id: number;
+  id: string;
   title: string;
   completed: boolean;
+  created_at?: string;
+}
+
+interface ApiGoal {
+  id: string;
+  user_id: string;
+  title: string;
+  completed: boolean;
+  created_at: string;
 }
 
 interface GoalsContextType {
@@ -19,73 +30,208 @@ interface GoalsContextType {
   loaded: boolean;
   completedGoals: number;
   addGoal: (title: string) => void;
-  toggleGoal: (id: number) => void;
-  deleteGoal: (id: number) => void;
+  toggleGoal: (id: string) => void;
+  deleteGoal: (id: string) => void;
 }
 
-const defaultGoals: Goal[] = [
-  { id: 1, title: "Study TypeScript", completed: false },
-  { id: 2, title: "Exercise", completed: false },
-  { id: 3, title: "Read 10 pages", completed: false },
-];
+const API_URL = "http://localhost:3001";
 
 const GoalsContext = createContext<GoalsContextType | null>(null);
 
-export function GoalsProvider({ children }: { children: ReactNode }) {
-  const [goals, setGoals] = useState<Goal[]>(defaultGoals);
-  const [loaded, setLoaded] = useState(false);
+// Authenticated request helper
+async function goalRequest<T>(
+  endpoint: string,
+  method = "GET",
+  body?: object,
+): Promise<T> {
+  const { data, error } = await supabase.auth.getSession();
 
-  // Load saved goals
-  useEffect(() => {
-    try {
-      const savedGoals = localStorage.getItem("daytrack_goals");
+  if (error) throw error;
 
-      if (savedGoals) {
-        setGoals(JSON.parse(savedGoals));
-      }
-    } catch (error) {
-      console.error("Could not load saved goals:", error);
-    }
+  const token = data.session?.access_token;
 
-    setLoaded(true);
-  }, []);
-
-  // Save goals
-  useEffect(() => {
-    if (!loaded) return;
-
-    try {
-      localStorage.setItem("daytrack_goals", JSON.stringify(goals));
-    } catch (error) {
-      console.error("Could not save goals:", error);
-    }
-  }, [goals, loaded]);
-
-  function toggleGoal(id: number) {
-    setGoals((current) =>
-      current.map((goal) =>
-        goal.id === id ? { ...goal, completed: !goal.completed } : goal,
-      ),
-    );
+  if (!token) {
+    throw new Error("You are not logged in. Please log in again.");
   }
 
-  function addGoal(title: string) {
+  const response = await fetch(`${API_URL}${endpoint}`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+
+  if (!response.ok) {
+    const result = await response.json().catch(() => null);
+
+    throw new Error(result?.message || `Request failed: ${response.status}`);
+  }
+
+  if (response.status === 204) {
+    return null as T;
+  }
+
+  return response.json();
+}
+
+function reportGoalError(error: unknown) {
+  console.error("DayTrack goal error:", error);
+
+  const message =
+    error instanceof Error ? error.message : "Something went wrong.";
+
+  window.alert(message);
+}
+
+export function GoalsProvider({ children }: { children: ReactNode }) {
+  const [goals, setGoals] = useState<Goal[]>([]);
+  const [loaded, setLoaded] = useState(false);
+
+  // Load goals from NestJS and migrate old localStorage data once.
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadGoals() {
+      let localGoals: Goal[] = [];
+
+      try {
+        const savedGoals = localStorage.getItem("daytrack_goals");
+
+        if (savedGoals) {
+          localGoals = JSON.parse(savedGoals);
+        }
+      } catch (error) {
+        console.error("Could not load old goals:", error);
+      }
+
+      try {
+        const remoteGoals = await goalRequest<ApiGoal[]>("/goals");
+
+        const { data, error } = await supabase.auth.getUser();
+
+        if (error) throw error;
+
+        const userId = data.user?.id;
+
+        if (!userId) {
+          throw new Error("Could not identify the logged-in user.");
+        }
+
+        const migrationKey = `daytrack_goals_migrated_${userId}`;
+        const alreadyMigrated = localStorage.getItem(migrationKey) === "true";
+
+        const synchronizedGoals = [...remoteGoals];
+
+        if (!alreadyMigrated) {
+          // Only migrate old goals if the backend has no goals yet.
+          if (synchronizedGoals.length === 0) {
+            for (const localGoal of localGoals) {
+              let created = await goalRequest<ApiGoal>("/goals", "POST", {
+                title: localGoal.title,
+              });
+
+              if (localGoal.completed) {
+                created = await goalRequest<ApiGoal>(
+                  `/goals/${created.id}`,
+                  "PATCH",
+                  { completed: true },
+                );
+              }
+
+              synchronizedGoals.push(created);
+            }
+          }
+
+          localStorage.setItem(migrationKey, "true");
+        }
+
+        if (cancelled) return;
+
+        setGoals(
+          synchronizedGoals.map((goal) => ({
+            id: goal.id,
+            title: goal.title,
+            completed: goal.completed,
+            created_at: goal.created_at,
+          })),
+        );
+      } catch (error) {
+        console.error("Could not synchronize goals:", error);
+
+        if (!cancelled) {
+          reportGoalError(error);
+        }
+      } finally {
+        if (!cancelled) {
+          setLoaded(true);
+        }
+      }
+    }
+
+    loadGoals();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // CREATE
+  async function addGoal(title: string) {
     const trimmed = title.trim();
 
     if (!trimmed) return;
 
-    setGoals((current) => [
-      ...current,
-      {
-        id: Date.now(),
+    try {
+      const created = await goalRequest<ApiGoal>("/goals", "POST", {
         title: trimmed,
-        completed: false,
-      },
-    ]);
+      });
+
+      setGoals((current) => [
+        ...current,
+        {
+          id: created.id,
+          title: created.title,
+          completed: created.completed,
+          created_at: created.created_at,
+        },
+      ]);
+    } catch (error) {
+      reportGoalError(error);
+    }
   }
 
-  function deleteGoal(id: number) {
-    setGoals((current) => current.filter((goal) => goal.id !== id));
+  // TOGGLE
+  async function toggleGoal(id: string) {
+    const target = goals.find((goal) => goal.id === id);
+
+    if (!target) return;
+
+    try {
+      const updated = await goalRequest<ApiGoal>(`/goals/${id}`, "PATCH", {
+        completed: !target.completed,
+      });
+
+      setGoals((current) =>
+        current.map((goal) =>
+          goal.id === id ? { ...goal, completed: updated.completed } : goal,
+        ),
+      );
+    } catch (error) {
+      reportGoalError(error);
+    }
+  }
+
+  // DELETE
+  async function deleteGoal(id: string) {
+    try {
+      await goalRequest<ApiGoal>(`/goals/${id}`, "DELETE");
+
+      setGoals((current) => current.filter((goal) => goal.id !== id));
+    } catch (error) {
+      reportGoalError(error);
+    }
   }
 
   const completedGoals = goals.filter((goal) => goal.completed).length;

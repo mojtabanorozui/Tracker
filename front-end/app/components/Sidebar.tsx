@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { supabase } from "../lib/supabase";
+
 const links = [
   { href: "/", label: "Dashboard", icon: "dashboard" },
   { href: "/tasks", label: "Tasks", icon: "tasks" },
@@ -23,14 +24,12 @@ const icons: Record<string, ReactNode> = {
       <rect x="14" y="14" width="7" height="7" rx="1.5" />
     </>
   ),
-
   tasks: (
     <>
       <rect x="3" y="3" width="18" height="18" rx="4" />
       <path d="m8 12 3 3 5-6" />
     </>
   ),
-
   goals: (
     <>
       <circle cx="12" cy="12" r="9" />
@@ -38,25 +37,21 @@ const icons: Record<string, ReactNode> = {
       <circle cx="12" cy="12" r="1" />
     </>
   ),
-
   timer: (
     <>
       <circle cx="12" cy="14" r="8" />
       <path d="M9 2h6M12 6v3M12 14l3-3" />
     </>
   ),
-
   reports: (
     <>
       <path d="M3 3v18h18" />
       <path d="M8 16v-5M13 16V6M18 16V9" />
     </>
   ),
-
   flame: (
     <path d="M12 22c-5 0-8-3-8-7 0-4 3-7 6-10 0 4 2 5 3 6 2-2 3-5 3-8 4 4 5 8 5 12 0 4-4 7-9 7Z" />
   ),
-
   logout: (
     <>
       <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
@@ -126,6 +121,7 @@ export default function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
 
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
 
@@ -134,14 +130,11 @@ export default function Sidebar() {
     setLogoutError("");
 
     try {
-      // Sign out and clear the current browser session.
       const { error } = await supabase.auth.signOut({
         scope: "local",
       });
 
-      if (error) {
-        throw error;
-      }
+      if (error) throw error;
 
       router.replace("/login");
       router.refresh();
@@ -155,14 +148,32 @@ export default function Sidebar() {
 
   return (
     <>
-      {/* Desktop Sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-50 hidden w-64 flex-col border-r border-white/[0.06] bg-[#101019] px-5 py-6 md:flex">
-        {/* Logo */}
+      {/* Desktop edge trigger */}
+      <button
+        type="button"
+        aria-label="Open sidebar"
+        onMouseEnter={() => setSidebarOpen(true)}
+        onFocus={() => setSidebarOpen(true)}
+        className="fixed inset-y-0 left-0 z-[60] hidden w-3 cursor-e-resize md:block"
+      />
+
+      {/* Desktop sidebar */}
+      <aside
+        onMouseLeave={() => setSidebarOpen(false)}
+        className={`
+          fixed inset-y-0 left-0 z-50 hidden
+          w-64 flex-col border-r border-white/[0.06]
+          bg-[#101019] px-5 py-6
+          shadow-2xl shadow-black/30
+          transition-transform duration-300 ease-in-out
+          md:flex
+          ${sidebarOpen ? "translate-x-0" : "-translate-x-full"}
+        `}
+      >
         <div className="px-1">
           <Logo />
         </div>
 
-        {/* Navigation */}
         <div className="mb-3 mt-12 px-3 text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-600">
           Workspace
         </div>
@@ -193,7 +204,7 @@ export default function Sidebar() {
                 )}
 
                 <span
-                  className={`transition-colors duration-200 ${
+                  className={`transition-colors ${
                     active
                       ? "text-violet-400"
                       : "text-zinc-500 group-hover:text-zinc-200"
@@ -212,9 +223,7 @@ export default function Sidebar() {
           })}
         </nav>
 
-        {/* Bottom Section */}
         <div className="mt-auto">
-          {/* Logout */}
           <button
             type="button"
             onClick={handleLogout}
@@ -231,7 +240,6 @@ export default function Sidebar() {
             </p>
           )}
 
-          {/* Motivation card */}
           <div className="rounded-2xl border border-violet-500/15 bg-gradient-to-br from-violet-500/[0.12] via-violet-500/[0.05] to-transparent p-4">
             <div className="mb-3 flex h-8 w-8 items-center justify-center rounded-lg bg-violet-500/15 text-violet-300">
               <svg
@@ -254,7 +262,6 @@ export default function Sidebar() {
             <p className="text-sm font-semibold text-zinc-100">
               Stay consistent.
             </p>
-
             <p className="mt-1.5 text-xs leading-relaxed text-zinc-400">
               Small steps every day lead to meaningful progress.
             </p>
@@ -268,7 +275,7 @@ export default function Sidebar() {
         </div>
       </aside>
 
-      {/* Mobile Navigation */}
+      {/* Mobile navigation stays visible */}
       <div className="border-b border-white/[0.06] bg-[#101019] px-4 py-4 md:hidden">
         <Logo />
 
@@ -284,7 +291,7 @@ export default function Sidebar() {
                 className={`
                   flex shrink-0 items-center gap-2
                   rounded-xl border px-3 py-2.5
-                  text-xs font-medium transition-all duration-200
+                  text-xs font-medium transition-all
                   ${
                     active
                       ? "border-violet-500/20 bg-violet-500/[0.13] text-violet-300"
@@ -300,7 +307,6 @@ export default function Sidebar() {
             );
           })}
 
-          {/* Mobile logout */}
           <button
             type="button"
             onClick={handleLogout}
